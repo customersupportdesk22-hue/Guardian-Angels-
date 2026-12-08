@@ -103,9 +103,15 @@ async function viewHome() {
     const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
+      // Stay closed on tap; the suggestions appear as soon as 3 letters are typed.
+      if (q.length < 3) { hide(); return; }
       if (!listEl.hidden && q === lastQ) return; lastQ = q;
-      const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => !q || x.toLowerCase().includes(q)).sort((a, b) => (!q ? 0 : (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)))).slice(0, q ? 40 : 400) })).filter(g => g.items.length);
-      listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#0a9be8")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling.</li>`;
+      const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => !q || x.toLowerCase().includes(q)).sort((a, b) => (!q ? 0 : (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)))).slice(0, 40) })).filter(g => g.items.length);
+      listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#0a9be8")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling or chat with us.</li>`;
+      // Drop UP: sit just above the input and never taller than the room above it.
+      const ctl = input.closest(".ctl") || input, rect = ctl.getBoundingClientRect();
+      listEl.style.bottom = (listEl.parentElement.offsetHeight - ctl.offsetTop + 6) + "px";
+      listEl.style.maxHeight = Math.max(150, Math.min(320, rect.top - 24)) + "px";
       listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
     };
     input.addEventListener("input", show);
