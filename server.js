@@ -41,7 +41,7 @@ async function ensureDestinationRoute(fromIn, toIn) {
 }
 // Seats that always show as already taken, so a bus never looks empty. Stable for each departure and date (same seats every refresh).
 // Share of the bus pre-taken is between PRESOLD_MIN and PRESOLD_MAX percent (defaults 25 to 50). Set both to 0 to turn it off.
-const PRESOLD_MIN = Math.max(0, Number(process.env.PRESOLD_MIN ?? 0)), PRESOLD_MAX = Math.max(PRESOLD_MIN, Math.min(70, Number(process.env.PRESOLD_MAX ?? 0)));
+const PRESOLD_MIN = Math.max(0, Number(process.env.PRESOLD_MIN ?? 25)), PRESOLD_MAX = Math.max(PRESOLD_MIN, Math.min(70, Number(process.env.PRESOLD_MAX ?? 50)));
 // Every bus is drawn as the full 49-seat Guardian coach. A departure with capacity N sells N of those seats (a fixed, spread-out set per departure); the rest show as occupied.
 const BUS_SEATS = 49;
 function baseId(effectiveId) { const k = String(effectiveId).lastIndexOf("__"); return k > 0 ? String(effectiveId).slice(0, k) : String(effectiveId); }
