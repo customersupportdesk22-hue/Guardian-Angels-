@@ -1,84 +1,1384 @@
-{"operator":"ENA Coach","country":"Kenya","currency":"KES","fare_source_date":"2026-11-20","fare_note":"ENA Coach fares (updated 20 Nov 2026). Nyanza=1700, Western/Rift Valley=1800, Narok=1700, Mombasa=3000.","routes":[
-{"id":"ENA001","origin":"Port Victoria","stops":["Funyula","Bumala"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA002","origin":"Busia","stops":["Nambale","Kakamega","Kapsabet"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA003","origin":"Busia","stops":["Kisumu"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA004","origin":"Nairobi","stops":["Oyugis"],"destination":"Kendu Bay","fare_kes":1800},
-{"id":"ENA005","origin":"Nyadorera","stops":["Siaya","Nakuru"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA006","origin":"Usenge","stops":["Bondo","Kericho"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA007","origin":"Luanda","stops":["Kotieno","Ndori","Awasi"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA008","origin":"Kisumu","stops":["Ahero"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA009","origin":"Kendu Bay","stops":["Sondu","Kadongo","Nyamira"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA010","origin":"Oyugis","stops":["Kisii"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA011","origin":"Mbita","stops":["Homa Bay","Kisii"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA012","origin":"Sori","stops":["Ndhiwa","Rodi Kopany","Rangwe"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA013","origin":"Sirare","stops":["Migori","Bomet"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA014","origin":"Kehancha","stops":["Awendo","Narok"],"destination":"Nairobi","fare_kes":1700},
-{"id":"ENA015","origin":"Mbale","stops":["Majengo","Kisumu"],"destination":"Nairobi","fare_kes":1800},
-{"id":"ENA016","origin":"Sori","stops":["Rongo"],"destination":"Mombasa","fare_kes":3000},
-{"id":"ENA017","origin":"Mbita","stops":["Kisii"],"destination":"Mombasa","fare_kes":3000},
-{"id":"ENA018","origin":"Kendu Bay","stops":["Oyugis","Bomet"],"destination":"Mombasa","fare_kes":3000},
-{"id":"ENA019","origin":"Kehancha","stops":["Kisii","Sotik","Narok"],"destination":"Mombasa","fare_kes":3000},
-{"id":"ENA020","origin":"Busia","stops":["Maseno","Kisumu"],"destination":"Mombasa","fare_kes":3000},
-{"id":"ENA021","origin":"Port Victoria","stops":["Siaya","Bondo","Ahero"],"destination":"Mombasa","fare_kes":3000},
-{"id":"ADD001","origin":"Nairobi","stops":[],"destination":"Nakuru","fare_kes":1800},
-{"id":"ADD002","origin":"Nairobi","stops":[],"destination":"Eldoret","fare_kes":1800},
-{"id":"ADD003","origin":"Nairobi","stops":[],"destination":"Kitale","fare_kes":1800},
-{"id":"ADD004","origin":"Nairobi","stops":[],"destination":"Webuye","fare_kes":1800},
-{"id":"ADD005","origin":"Nairobi","stops":[],"destination":"Kimilili","fare_kes":1800},
-{"id":"ADD006","origin":"Nairobi","stops":[],"destination":"Malaba","fare_kes":1800},
-{"id":"ADD007","origin":"Nairobi","stops":[],"destination":"Mumias","fare_kes":1800},
-{"id":"ADD008","origin":"Nairobi","stops":[],"destination":"Kaimosi","fare_kes":1800},
-{"id":"ADD009","origin":"Nairobi","stops":[],"destination":"Kericho","fare_kes":1800},
-{"id":"ADD010","origin":"Nairobi","stops":[],"destination":"Bomet","fare_kes":1800},
-{"id":"ADD011","origin":"Nairobi","stops":[],"destination":"Narok","fare_kes":1700},
-{"id":"ADD012","origin":"Nairobi","stops":[],"destination":"Voi","fare_kes":1800},
-{"id":"ADD013","origin":"Nairobi","stops":[],"destination":"Bungoma","fare_kes":1800},
-{"id":"ADD014","origin":"Nairobi","stops":[],"destination":"Kakamega","fare_kes":1800},
-{"id":"ADD015","origin":"Nairobi","stops":[],"destination":"Kapsabet","fare_kes":1800},
-{"id":"ADD016","origin":"Nairobi","stops":[],"destination":"Busia","fare_kes":1800},
-{"id":"ADD017","origin":"Nairobi","stops":[],"destination":"Kisumu","fare_kes":1800},
-{"id":"ADD018","origin":"Nairobi","stops":[],"destination":"Kisii","fare_kes":1700},
-{"id":"ADD019","origin":"Nairobi","stops":[],"destination":"Homa Bay","fare_kes":1700},
-{"id":"ADD020","origin":"Nairobi","stops":[],"destination":"Mombasa","fare_kes":3000},
-{"id":"ADD021","origin":"Nairobi","stops":["Kisumu"],"destination":"Siaya","fare_kes":1700},
-{"id":"ADD022","origin":"Nairobi","stops":["Kisumu"],"destination":"Bondo","fare_kes":1700},
-{"id":"ADD023","origin":"Nairobi","stops":["Kisumu"],"destination":"Usenge","fare_kes":1700},
-{"id":"ADD024","origin":"Nairobi","stops":["Kisumu"],"destination":"Nyadorera","fare_kes":1700},
-{"id":"ADD025","origin":"Nairobi","stops":["Kisumu"],"destination":"Ahero","fare_kes":1700},
-{"id":"ADD026","origin":"Nairobi","stops":["Kisumu"],"destination":"Ugunja","fare_kes":1800},
-{"id":"ADD027","origin":"Nairobi","stops":["Kisumu"],"destination":"Maseno","fare_kes":1800},
-{"id":"ADD028","origin":"Nairobi","stops":["Kisumu"],"destination":"Luanda Kotieno","fare_kes":1800},
-{"id":"ADD029","origin":"Nairobi","stops":["Kisumu"],"destination":"Kotieno","fare_kes":1800},
-{"id":"ADD030","origin":"Nairobi","stops":["Kisumu"],"destination":"Ndori","fare_kes":1800},
-{"id":"ADD031","origin":"Nairobi","stops":["Kisumu"],"destination":"Awasi","fare_kes":1800},
-{"id":"ADD032","origin":"Nairobi","stops":["Kisumu"],"destination":"Majengo","fare_kes":1800},
-{"id":"ADD033","origin":"Nairobi","stops":["Kisumu"],"destination":"Mbale","fare_kes":1800},
-{"id":"ADD034","origin":"Nairobi","stops":["Kisumu"],"destination":"Port Victoria","fare_kes":1800},
-{"id":"ADD035","origin":"Nairobi","stops":["Kisumu"],"destination":"Funyula","fare_kes":1800},
-{"id":"ADD036","origin":"Nairobi","stops":["Kisumu"],"destination":"Bumala","fare_kes":1800},
-{"id":"ADD037","origin":"Nairobi","stops":["Kisii"],"destination":"Keroka","fare_kes":1700},
-{"id":"ADD038","origin":"Nairobi","stops":["Kisii"],"destination":"Nyamira","fare_kes":1700},
-{"id":"ADD039","origin":"Nairobi","stops":["Kisii"],"destination":"Oyugis","fare_kes":1800},
-{"id":"ADD040","origin":"Nairobi","stops":["Kisii"],"destination":"Kendu Bay","fare_kes":1800},
-{"id":"ADD041","origin":"Nairobi","stops":["Kisii"],"destination":"Sondu","fare_kes":1700},
-{"id":"ADD042","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Mbita","fare_kes":1700},
-{"id":"ADD043","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Migori","fare_kes":1700},
-{"id":"ADD044","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Rongo","fare_kes":1700},
-{"id":"ADD045","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Awendo","fare_kes":1700},
-{"id":"ADD046","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Kehancha","fare_kes":1700},
-{"id":"ADD047","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Sirare","fare_kes":1700},
-{"id":"ADD048","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Sori","fare_kes":1700},
-{"id":"ADD049","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Rodi Kopany","fare_kes":1700},
-{"id":"ADD050","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Ndhiwa","fare_kes":1700},
-{"id":"ADD051","origin":"Nairobi","stops":["Kisii","Homa Bay"],"destination":"Rangwe","fare_kes":1700},
-{"id":"ADD052","origin":"Nairobi","stops":["Nakuru"],"destination":"Bomet","fare_kes":1800},
-{"id":"ADD053","origin":"Nairobi","stops":["Bomet"],"destination":"Sotik","fare_kes":1800},
-{"id":"ADD054","origin":"Nairobi","stops":["Kericho"],"destination":"Sotik","fare_kes":1800},
-{"id":"ADD055","origin":"Nairobi","stops":["Kisii"],"destination":"Kijauri","fare_kes":1700},
-{"id":"ADD056","origin":"Nairobi","stops":["Kisii"],"destination":"Kenyenya","fare_kes":1700},
-{"id":"ADD057","origin":"Nairobi","stops":["Kisii"],"destination":"Keumbu","fare_kes":1700},
-{"id":"ADD058","origin":"Nairobi","stops":["Kisii"],"destination":"Magena","fare_kes":1700},
-{"id":"ADD059","origin":"Keroka","stops":["Kisii"],"destination":"Kehancha","fare_kes":1700},
-{"id":"ADD060","origin":"Maseno","stops":["Kisumu","Nakuru"],"destination":"Nakuru","fare_kes":1800},
-{"id":"ADD061","origin":"Maseno","stops":["Kisumu"],"destination":"Nairobi","fare_kes":1800}
-]}
+{
+ "operator": "Guardian Angel",
+ "country": "Kenya",
+ "currency": "KES",
+ "note": "Nairobi-Busia is Guardian's own service (KES 2,250). Every other route and fare was copied from the ENA / Easy / Mash catalogue: CHECK each fare in /admin.html before going live.",
+ "routes": [
+  {
+   "_id": "GA001",
+   "origin": "Nairobi",
+   "destination": "Busia",
+   "stops": [],
+   "fare_kes": 2250,
+   "active": true
+  },
+  {
+   "_id": "GA001-REV",
+   "origin": "Busia",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 2250,
+   "active": true
+  },
+  {
+   "_id": "ENA001",
+   "origin": "Port Victoria",
+   "destination": "Nairobi",
+   "stops": [
+    "Funyula",
+    "Bumala"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA001-REV",
+   "origin": "Nairobi",
+   "destination": "Port Victoria",
+   "stops": [
+    "Bumala",
+    "Funyula"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA004",
+   "origin": "Nairobi",
+   "destination": "Kendu Bay",
+   "stops": [
+    "Oyugis"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA004-REV",
+   "origin": "Kendu Bay",
+   "destination": "Nairobi",
+   "stops": [
+    "Oyugis"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA005",
+   "origin": "Nyadorera",
+   "destination": "Nairobi",
+   "stops": [
+    "Siaya",
+    "Nakuru"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA005-REV",
+   "origin": "Nairobi",
+   "destination": "Nyadorera",
+   "stops": [
+    "Nakuru",
+    "Siaya"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA006",
+   "origin": "Usenge",
+   "destination": "Nairobi",
+   "stops": [
+    "Bondo",
+    "Kericho"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA006-REV",
+   "origin": "Nairobi",
+   "destination": "Usenge",
+   "stops": [
+    "Kericho",
+    "Bondo"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA007",
+   "origin": "Luanda",
+   "destination": "Nairobi",
+   "stops": [
+    "Kotieno",
+    "Ndori",
+    "Awasi"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA007-REV",
+   "origin": "Nairobi",
+   "destination": "Luanda",
+   "stops": [
+    "Awasi",
+    "Ndori",
+    "Kotieno"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA008",
+   "origin": "Kisumu",
+   "destination": "Nairobi",
+   "stops": [
+    "Ahero"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA008-REV",
+   "origin": "Nairobi",
+   "destination": "Kisumu",
+   "stops": [
+    "Ahero"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA010",
+   "origin": "Oyugis",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA010-REV",
+   "origin": "Nairobi",
+   "destination": "Oyugis",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA011",
+   "origin": "Mbita",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA011-REV",
+   "origin": "Nairobi",
+   "destination": "Mbita",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA012",
+   "origin": "Sori",
+   "destination": "Nairobi",
+   "stops": [
+    "Ndhiwa",
+    "Rodi Kopany",
+    "Rangwe"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA012-REV",
+   "origin": "Nairobi",
+   "destination": "Sori",
+   "stops": [
+    "Rangwe",
+    "Rodi Kopany",
+    "Ndhiwa"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA013",
+   "origin": "Sirare",
+   "destination": "Nairobi",
+   "stops": [
+    "Migori",
+    "Bomet"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA013-REV",
+   "origin": "Nairobi",
+   "destination": "Sirare",
+   "stops": [
+    "Bomet",
+    "Migori"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA014",
+   "origin": "Kehancha",
+   "destination": "Nairobi",
+   "stops": [
+    "Awendo",
+    "Narok"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA014-REV",
+   "origin": "Nairobi",
+   "destination": "Kehancha",
+   "stops": [
+    "Narok",
+    "Awendo"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ENA015",
+   "origin": "Mbale",
+   "destination": "Nairobi",
+   "stops": [
+    "Majengo",
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA015-REV",
+   "origin": "Nairobi",
+   "destination": "Mbale",
+   "stops": [
+    "Kisumu",
+    "Majengo"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ENA016",
+   "origin": "Sori",
+   "destination": "Mombasa",
+   "stops": [
+    "Rongo"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA016-REV",
+   "origin": "Mombasa",
+   "destination": "Sori",
+   "stops": [
+    "Rongo"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA017",
+   "origin": "Mbita",
+   "destination": "Mombasa",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA017-REV",
+   "origin": "Mombasa",
+   "destination": "Mbita",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA018",
+   "origin": "Kendu Bay",
+   "destination": "Mombasa",
+   "stops": [
+    "Oyugis",
+    "Bomet"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA018-REV",
+   "origin": "Mombasa",
+   "destination": "Kendu Bay",
+   "stops": [
+    "Bomet",
+    "Oyugis"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA019",
+   "origin": "Kehancha",
+   "destination": "Mombasa",
+   "stops": [
+    "Kisii",
+    "Sotik",
+    "Narok"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA019-REV",
+   "origin": "Mombasa",
+   "destination": "Kehancha",
+   "stops": [
+    "Narok",
+    "Sotik",
+    "Kisii"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA020",
+   "origin": "Busia",
+   "destination": "Mombasa",
+   "stops": [
+    "Maseno",
+    "Kisumu"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA020-REV",
+   "origin": "Mombasa",
+   "destination": "Busia",
+   "stops": [
+    "Kisumu",
+    "Maseno"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA021",
+   "origin": "Port Victoria",
+   "destination": "Mombasa",
+   "stops": [
+    "Siaya",
+    "Bondo",
+    "Ahero"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ENA021-REV",
+   "origin": "Mombasa",
+   "destination": "Port Victoria",
+   "stops": [
+    "Ahero",
+    "Bondo",
+    "Siaya"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ADD001",
+   "origin": "Nairobi",
+   "destination": "Nakuru",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD001-REV",
+   "origin": "Nakuru",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD002",
+   "origin": "Nairobi",
+   "destination": "Eldoret",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD002-REV",
+   "origin": "Eldoret",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD003",
+   "origin": "Nairobi",
+   "destination": "Kitale",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD003-REV",
+   "origin": "Kitale",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD004",
+   "origin": "Nairobi",
+   "destination": "Webuye",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD004-REV",
+   "origin": "Webuye",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD005",
+   "origin": "Nairobi",
+   "destination": "Kimilili",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD005-REV",
+   "origin": "Kimilili",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD006",
+   "origin": "Nairobi",
+   "destination": "Malaba",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD006-REV",
+   "origin": "Malaba",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD007",
+   "origin": "Nairobi",
+   "destination": "Mumias",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD007-REV",
+   "origin": "Mumias",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD008",
+   "origin": "Nairobi",
+   "destination": "Kaimosi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD008-REV",
+   "origin": "Kaimosi",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD009",
+   "origin": "Nairobi",
+   "destination": "Kericho",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD009-REV",
+   "origin": "Kericho",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD010",
+   "origin": "Nairobi",
+   "destination": "Bomet",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD010-REV",
+   "origin": "Bomet",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD011",
+   "origin": "Nairobi",
+   "destination": "Narok",
+   "stops": [],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD011-REV",
+   "origin": "Narok",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD012",
+   "origin": "Nairobi",
+   "destination": "Voi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD012-REV",
+   "origin": "Voi",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD013",
+   "origin": "Nairobi",
+   "destination": "Bungoma",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD013-REV",
+   "origin": "Bungoma",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD014",
+   "origin": "Nairobi",
+   "destination": "Kakamega",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD014-REV",
+   "origin": "Kakamega",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD015",
+   "origin": "Nairobi",
+   "destination": "Kapsabet",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD015-REV",
+   "origin": "Kapsabet",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD018",
+   "origin": "Nairobi",
+   "destination": "Kisii",
+   "stops": [],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD018-REV",
+   "origin": "Kisii",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD019",
+   "origin": "Nairobi",
+   "destination": "Homa Bay",
+   "stops": [],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD019-REV",
+   "origin": "Homa Bay",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD020",
+   "origin": "Nairobi",
+   "destination": "Mombasa",
+   "stops": [],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ADD020-REV",
+   "origin": "Mombasa",
+   "destination": "Nairobi",
+   "stops": [],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ADD021",
+   "origin": "Nairobi",
+   "destination": "Siaya",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD021-REV",
+   "origin": "Siaya",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD022",
+   "origin": "Nairobi",
+   "destination": "Bondo",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD022-REV",
+   "origin": "Bondo",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD025",
+   "origin": "Nairobi",
+   "destination": "Ahero",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD025-REV",
+   "origin": "Ahero",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD026",
+   "origin": "Nairobi",
+   "destination": "Ugunja",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD026-REV",
+   "origin": "Ugunja",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD027",
+   "origin": "Nairobi",
+   "destination": "Maseno",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD027-REV",
+   "origin": "Maseno",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD028",
+   "origin": "Nairobi",
+   "destination": "Luanda Kotieno",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD028-REV",
+   "origin": "Luanda Kotieno",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD029",
+   "origin": "Nairobi",
+   "destination": "Kotieno",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD029-REV",
+   "origin": "Kotieno",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD030",
+   "origin": "Nairobi",
+   "destination": "Ndori",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD030-REV",
+   "origin": "Ndori",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD031",
+   "origin": "Nairobi",
+   "destination": "Awasi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD031-REV",
+   "origin": "Awasi",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD032",
+   "origin": "Nairobi",
+   "destination": "Majengo",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD032-REV",
+   "origin": "Majengo",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD035",
+   "origin": "Nairobi",
+   "destination": "Funyula",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD035-REV",
+   "origin": "Funyula",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD036",
+   "origin": "Nairobi",
+   "destination": "Bumala",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD036-REV",
+   "origin": "Bumala",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD037",
+   "origin": "Nairobi",
+   "destination": "Keroka",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD037-REV",
+   "origin": "Keroka",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD038",
+   "origin": "Nairobi",
+   "destination": "Nyamira",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD038-REV",
+   "origin": "Nyamira",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD041",
+   "origin": "Nairobi",
+   "destination": "Sondu",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD041-REV",
+   "origin": "Sondu",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD043",
+   "origin": "Nairobi",
+   "destination": "Migori",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD043-REV",
+   "origin": "Migori",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD044",
+   "origin": "Nairobi",
+   "destination": "Rongo",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD044-REV",
+   "origin": "Rongo",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD045",
+   "origin": "Nairobi",
+   "destination": "Awendo",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD045-REV",
+   "origin": "Awendo",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD049",
+   "origin": "Nairobi",
+   "destination": "Rodi Kopany",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD049-REV",
+   "origin": "Rodi Kopany",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD050",
+   "origin": "Nairobi",
+   "destination": "Ndhiwa",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD050-REV",
+   "origin": "Ndhiwa",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD051",
+   "origin": "Nairobi",
+   "destination": "Rangwe",
+   "stops": [
+    "Kisii",
+    "Homa Bay"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD051-REV",
+   "origin": "Rangwe",
+   "destination": "Nairobi",
+   "stops": [
+    "Homa Bay",
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD053",
+   "origin": "Nairobi",
+   "destination": "Sotik",
+   "stops": [
+    "Bomet"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD053-REV",
+   "origin": "Sotik",
+   "destination": "Nairobi",
+   "stops": [
+    "Bomet"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD055",
+   "origin": "Nairobi",
+   "destination": "Kijauri",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD055-REV",
+   "origin": "Kijauri",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD056",
+   "origin": "Nairobi",
+   "destination": "Kenyenya",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD056-REV",
+   "origin": "Kenyenya",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD057",
+   "origin": "Nairobi",
+   "destination": "Keumbu",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD057-REV",
+   "origin": "Keumbu",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD058",
+   "origin": "Nairobi",
+   "destination": "Magena",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD058-REV",
+   "origin": "Magena",
+   "destination": "Nairobi",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD059",
+   "origin": "Keroka",
+   "destination": "Kehancha",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD059-REV",
+   "origin": "Kehancha",
+   "destination": "Keroka",
+   "stops": [
+    "Kisii"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD060",
+   "origin": "Maseno",
+   "destination": "Nakuru",
+   "stops": [
+    "Kisumu",
+    "Nakuru"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "ADD060-REV",
+   "origin": "Nakuru",
+   "destination": "Maseno",
+   "stops": [
+    "Nakuru",
+    "Kisumu"
+   ],
+   "fare_kes": 1800,
+   "active": true
+  },
+  {
+   "_id": "MP-KLA001",
+   "origin": "Nairobi",
+   "destination": "Kampala",
+   "stops": [
+    "Nakuru",
+    "Eldoret",
+    "Bungoma",
+    "Busia"
+   ],
+   "fare_kes": 3500,
+   "active": true
+  },
+  {
+   "_id": "MP-KLA001-REV",
+   "origin": "Kampala",
+   "destination": "Nairobi",
+   "stops": [
+    "Busia",
+    "Bungoma",
+    "Eldoret",
+    "Nakuru"
+   ],
+   "fare_kes": 3500,
+   "active": true
+  },
+  {
+   "_id": "MP-MLD001",
+   "origin": "Nairobi",
+   "destination": "Malindi",
+   "stops": [
+    "Voi",
+    "Mombasa",
+    "Mtwapa",
+    "Kilifi"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "MP-MLD001-REV",
+   "origin": "Malindi",
+   "destination": "Nairobi",
+   "stops": [
+    "Kilifi",
+    "Mtwapa",
+    "Mombasa",
+    "Voi"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "MP-MLB001",
+   "origin": "Mombasa",
+   "destination": "Malaba",
+   "stops": [
+    "Voi",
+    "Nairobi",
+    "Nakuru",
+    "Eldoret",
+    "Webuye"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "MP-MLB001-REV",
+   "origin": "Malaba",
+   "destination": "Mombasa",
+   "stops": [
+    "Webuye",
+    "Eldoret",
+    "Nakuru",
+    "Nairobi",
+    "Voi"
+   ],
+   "fare_kes": 3000,
+   "active": true
+  },
+  {
+   "_id": "ADD-NAKBUS",
+   "origin": "Nakuru",
+   "destination": "Busia",
+   "stops": [
+    "Kapsabet",
+    "Kakamega",
+    "Nambale"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  },
+  {
+   "_id": "ADD-NAKBUS-REV",
+   "origin": "Busia",
+   "destination": "Nakuru",
+   "stops": [
+    "Nambale",
+    "Kakamega",
+    "Kapsabet"
+   ],
+   "fare_kes": 1700,
+   "active": true
+  }
+ ]
+}
