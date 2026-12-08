@@ -134,9 +134,24 @@ app.use(express.json({ limit: "64kb" }));
 app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"], maxAge: "7d", setHeaders: (res, p) => { if (/\.(html|js|css)$/.test(p)) res.setHeader("Cache-Control", "no-cache"); } }));
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Guardian Angel Online Booking", database: db ? "connected" : "memory-or-not-configured" }));
 
+const contactHits = new Map();
+app.post("/api/contact", async (req, res) => {
+  try {
+    const ip = req.ip || "x", now = Date.now(), hits = (contactHits.get(ip) || []).filter(t => now - t < 3600e3);
+    if (hits.length >= 5) return res.status(429).json({ error: "Too many messages. Please try again later." });
+    const b = req.body || {}, name = clip(b.name, 80), phone = clip(b.phone, 30), email = clip(b.email, 120), subject = clip(b.subject, 120), message = clip(b.message, 2000);
+    if (!name || !message) return res.status(400).json({ error: "Please enter your name and message." });
+    if (phone.replace(/\D/g, "").length < 9 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: "Enter a valid phone number or email so we can reply." });
+    hits.push(now); contactHits.set(ip, hits);
+    await save("contacts", { _id: id(), name, phone, email, subject, message, at: now });
+    chatTelegram("New contact message\nName: " + name + "\nPhone: " + phone + "\nEmail: " + email + "\nSubject: " + subject + "\n\n" + message).catch(() => {});
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: "Could not send your message. Please try again." }); }
+});
+
 let db = null;
 let mongoClient = null;
-const memory = { settings: [], routes: [], schedules: [], bookings: [], chats: [], hashpayTx: [], pushSubs: [] };
+const memory = { contacts: [], settings: [], routes: [], schedules: [], bookings: [], chats: [], hashpayTx: [], pushSubs: [] };
 let aiConfig = { enabled: false, model: "gemini-2.5-flash", notes: "" };
 const col = (name) => db ? db.collection(name) : null;
 const _cache = {};
@@ -206,7 +221,7 @@ app.post("/api/bookings",async(req,res)=>{
  let boarding=clip(p.boarding,100),dropoff=clip(p.dropoff,100);
  if(!boarding)boarding=pointsFor(route.origin)[0]; if(!dropoff)dropoff=pointsFor(route.destination)[0];
  if(!okBoard.includes(boarding)||!okDrop.includes(dropoff))return res.status(400).json({error:"Choose a valid boarding and dropping point."});
- const ref="MP-"+crypto.randomBytes(4).toString("hex").toUpperCase();
+ const ref="GA-"+crypto.randomBytes(4).toString("hex").toUpperCase();
  const globalSettings=await one("settings",{_id:"global"}); const unitFare=Number(globalSettings?.override)||route.fare_kes;
  const booking={_id:id(),ref,routeId:route._id,scheduleId:schedule._id,from:route.origin,to:route.destination,date:schedule.date,time:schedule.time,bus:schedule.bus,seats,passengers,phone:passengers[0].phone,payPhone:passengers[0].phone,boarding,dropoff,amount:seatsAmount(seats,unitFare),status:"pending_payment",createdAt:Date.now()};
  await save("bookings",booking); res.status(201).json({ok:true,booking});
@@ -263,7 +278,7 @@ async function issueTicket(c,b){
   if(!c)return true;
   c.messages.forEach(m=>{if(m.type==="booking"&&m.booking&&m.booking.ref===b.ref){m.booking.status="paid";io.to(c._id).emit("message:update",m);}});
   setCardState(c,b.ref,"paid");
-  const ticket={ticketNo:"MP-"+crypto.randomBytes(4).toString("hex").toUpperCase(),ref:b.ref,passengers:b.passengers,from:b.from,to:b.to,date:b.date,time:b.time,seats:b.seats,amount:b.amount,bus:b.bus,boarding:b.boarding||"",dropoff:b.dropoff||"",phone:(b.passengers&&b.passengers[0]&&b.passengers[0].phone)||b.phone||""};
+  const ticket={ticketNo:"GA-"+crypto.randomBytes(4).toString("hex").toUpperCase(),ref:b.ref,passengers:b.passengers,from:b.from,to:b.to,date:b.date,time:b.time,seats:b.seats,amount:b.amount,bus:b.bus,boarding:b.boarding||"",dropoff:b.dropoff||"",phone:(b.passengers&&b.passengers[0]&&b.passengers[0].phone)||b.phone||""};
   push(c,{from:"agent",type:"ticket",ticket,text:"Your payment has been verified. Your Guardian Angel ticket is ready."});
   return true;
 }
