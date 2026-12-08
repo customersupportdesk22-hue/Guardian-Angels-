@@ -34,18 +34,36 @@
 
   <main id="app"></main>
 
+  <section class="android"><div class="wrap">
+    <small>AVOID THE HASSLE - BEAT THE QUEUES</small>
+    <h2>Download Our Android App</h2>
+    <p>Our Android app enables you to search, book your tickets and pay conveniently using MPESA!<br>Show up on the travel date and request a re-print of your ticket - board the vehicle and enjoy your journey!</p>
+    <a class="dl" id="app-dl" href="#">DOWNLOAD NOW!</a>
+  </div></section>
+
   <section class="contact"><div class="wrap">
     <h2>Contact Us</h2>
     <div class="ci"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2"/></svg><div><b>NAIROBI - KENYA</b><span>Railways Godowns,<br>Haile Selassie Avenue</span></div></div>
     <div class="ci"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><div><b><a href="tel:+254726511628">+254 726 511 628</a>/<a href="tel:+254111056560">+254 111 056 560</a></b><span>Mon to Fri 8am to 6 pm</span></div></div>
     <div class="ci"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div><b>info@theguardiancoach.com</b><span>Send us your query anytime!</span></div></div>
-    <a class="btn block chat-cta" href="/chat.html">Chat with us live</a>
+    <form class="cform" id="cform">
+      <input name="name" placeholder="Your Full Name" required maxlength="80">
+      <input name="phone" type="tel" placeholder="Your Telephone Number" maxlength="30">
+      <input name="email" type="email" placeholder="Your Email Address" maxlength="120">
+      <input name="subject" placeholder="Enter Subject Here" maxlength="120">
+      <textarea name="message" placeholder="Type Your Message Here..." rows="8" required maxlength="2000"></textarea>
+      <button class="btn block chat-cta" type="submit">Send Message</button>
+      <div class="cmsg" id="cmsg" role="status"></div>
+    </form>
+    <a class="chat-link" href="/chat.html">Or chat with us live</a>
   </div></section>
 
   <footer class="site-footer">
     <div class="wrap">
       <h3>The Guardian Coach LTD</h3>
       <p>The Guardian Coach Bus Service provides travelers with genuine comfort they deserve - from the time you book your ticket to the time you board the bus.</p>
+      <h3 class="fh2">Social Media</h3>
+      <p class="social"><a href="#" id="soc-tw" target="_blank" rel="noopener"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M22 5.9a8 8 0 0 1-2.4.7 4 4 0 0 0 1.8-2.3 8 8 0 0 1-2.6 1 4.1 4.1 0 0 0-7 3.7A11.6 11.6 0 0 1 3.4 4.7a4.1 4.1 0 0 0 1.3 5.5 4 4 0 0 1-1.9-.5 4.1 4.1 0 0 0 3.3 4.1 4 4 0 0 1-1.9.1 4.1 4.1 0 0 0 3.8 2.8A8.2 8.2 0 0 1 2 18.4a11.600 11.600 0 0 0 6.300 1.800c7.500 0 11.700-6.300 11.700-11.700v-.5A8.300 8.300 0 0 0 22 5.900z"/></svg> Twitter</a><a href="#" id="soc-fb" target="_blank" rel="noopener"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8V6.500c0-.7.200-1 1.200-1H17V2h-2.700C11.300 2 10 3.700 10 6v2H8v3.500h2V22h4v-10.500h2.700L17 8z"/></svg> Facebook</a></p>
       <h3 class="fh2">Booking Offices</h3>
       <p>River Rd Opp Barclays Bank,<br>View Plaza, Ground Floor,<br>Ticket management - <a href="tel:0718880256">0718880256</a>,<br>Nairobi, Kenya.</p>
       <div id="footer-routes" hidden></div>
@@ -54,6 +72,19 @@
   </footer>
 
   <script src="/chat-widget.js" defer></script>
+  <script>
+  document.getElementById("cform").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var f = e.target, m = document.getElementById("cmsg"), b = f.querySelector("button");
+    m.className = "cmsg"; m.textContent = ""; b.disabled = true;
+    try {
+      var r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+      var d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not send.");
+      f.reset(); m.className = "cmsg ok"; m.textContent = "Thank you! Your message has been sent. We will get back to you shortly.";
+    } catch (x) { m.className = "cmsg bad"; m.textContent = x.message; }
+    b.disabled = false;
+  });
+  </script>
   <script src="/app.js" defer></script>
 </body>
 </html>

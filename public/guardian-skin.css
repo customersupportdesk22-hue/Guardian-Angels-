@@ -104,3 +104,28 @@ h1,h2,h3,h4,.co,.travel,.res-h{font-family:Montserrat,Roboto,sans-serif}
 .hero.slim{padding:30px 0 34px}
 .hero.slim+.wrap{margin-top:0}
 .bus .rows>div{flex-wrap:wrap}
+
+/* footer sizing fix */
+.site-footer p{font-size:16px;line-height:1.8;margin:0 0 18px;max-width:none}
+.site-footer p a{display:inline;font-size:inherit;margin:0;padding:0}
+.site-footer h3{font-size:clamp(22px,5.5vw,28px)}
+.site-footer .fh2{margin-top:36px}
+.site-footer .social{display:flex;flex-direction:column;gap:12px}
+.site-footer .social a{display:flex;align-items:center;gap:12px;font-size:17px}
+
+/* android app section */
+.android{background:#f3f3f3;text-align:center;padding:70px 0 60px;margin-top:30px}
+.android small{display:block;letter-spacing:.2em;font-size:13px;color:#777;margin-bottom:24px}
+.android h2{font-size:clamp(30px,7vw,40px);font-weight:500;color:#000;margin:0 0 20px}
+.android p{font-size:17px;line-height:1.9;color:#777;margin:0 auto 34px}
+.android .dl{display:inline-block;border:2px solid #b07cf0;border-radius:6px;padding:20px 42px;font:400 17px Roboto,sans-serif;letter-spacing:.12em;color:#2a1a6e;background:#fff}
+
+/* contact form */
+.contact{margin-top:0}
+.cform{display:flex;flex-direction:column;gap:18px;margin-top:40px}
+.cform input,.cform textarea{width:100%;border:1px solid #e1e4e8;border-radius:4px;background:#fff;padding:18px 18px;font:400 20px Roboto,sans-serif;color:#495057;outline:0}
+.cform textarea{min-height:230px;resize:vertical}
+.cform input::placeholder,.cform textarea::placeholder{color:#c8ccd0}
+.cform input:focus,.cform textarea:focus{border-color:#80bdff;box-shadow:0 0 0 .2rem rgba(0,123,255,.2)}
+.cmsg{font-size:15px;min-height:20px}.cmsg.ok{color:#198754}.cmsg.bad{color:#dc3545}
+.chat-link{display:block;text-align:center;margin-top:18px;color:#00aeff;font-size:16px}
