@@ -14,6 +14,9 @@ const todayIso = () => iso(new Date());
 const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
 const dayName = s => s === todayIso() ? "Today" : s === addDays(todayIso(), 1) ? "Tomorrow" : new Date(s + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short" });
 const longDate = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const ord = n => n + (["th","st","nd","rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : (n % 10 < 4 ? n % 10 : 0)]);
+const fullDate = s => { const d = new Date(s + "T12:00:00"); return d.toLocaleDateString("en-GB", { weekday: "short" }) + ", " + ord(d.getDate()) + " " + d.toLocaleDateString("en-GB", { month: "short" }) + " " + d.getFullYear(); };
+const kes = n => "KES " + Number(n || 0).toLocaleString("en-KE");
 const mins = t => { const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i.exec(String(t || "").trim()); if (!m) return 0; let h = Number(m[1]) % 12; if ((m[3] || "").toUpperCase() === "PM") h += 12; return h * 60 + Number(m[2]); };
 const ico = {
   pin: c => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 10-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>`,
@@ -64,31 +67,23 @@ async function viewHome() {
   const opt = (list, v) => list.map(x => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
   const feats = featured(rs);
   app.innerHTML = `
-  <section class="hero" style="--hero:linear-gradient(135deg,#0a9be8,#0b2a4a)"><div class="wrap">
-    <p class="hero-kicker">Official Guardian Angel booking website</p>
-    <h1>Guardian Angel – Official Online Bus Booking Website</h1>
-    <p>Search routes, choose your seat and pay securely online.</p>
+  <section class="hero"><div class="wrap">
+    <h1>The Guardian Angel Online</h1>
+    <p>Welcome to Guardian Angel Online Booking!</p>
+    <p>The Guardian Coach Bus Service provides travelers with genuine comfort they deserve - from the time you book your ticket to the time you board the bus.</p>
   </div></section>
   <div class="wrap"><form class="search" id="search">
     <div class="tabs"><button type="button" class="tab on" data-trip="one">One way</button><button type="button" class="tab" data-trip="round">Round trip</button></div>
-    <div class="fld"><label>From</label><div class="ctl">${ico.pin("#0a9be8")}<input id="from" type="text" placeholder="Leaving from" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"></div><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
+    <h2 class="travel">I would like to travel ...</h2>
+    <div class="fld"><label>from</label><div class="ctl"><input id="from" type="text" placeholder="e.g. Nairobi" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"></div><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
     <div class="swap-row"><button type="button" class="swap" id="swap" aria-label="Swap">⇄</button></div>
-    <div class="fld"><label>To</label><div class="ctl">${ico.pin("#0a9be8")}<input id="to" type="text" placeholder="Going to" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
-    <div class="fld"><label>Departure</label><div class="ctl">${ico.cal}<input id="date" type="date" required></div></div>
-    <div class="fld" id="retfld" hidden><label>Return</label><div class="ctl">${ico.cal}<input id="retdate" type="date"></div></div>
-    <button class="btn block" type="submit">Search buses</button>
+    <div class="fld"><label>to</label><div class="ctl"><input id="to" type="text" placeholder="e.g. Busia" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
+    <div class="fld"><label>on this date.</label><div class="ctl"><input id="date" type="date" required></div></div>
+    <div class="fld" id="retfld" hidden><label>Return</label><div class="ctl"><input id="retdate" type="date"></div></div>
+    <button class="btn block search-btn" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg> Search</button>
     <div class="feedback" id="feedback" role="status"></div>
     <div class="pay-via">You can pay via <span class="mpesa">M-PESA</span></div>
-  </form></div>
-  <section class="section"><div class="wrap">
-    <h2>Top routes</h2><p class="sub">Explore popular routes served by Guardian Angel</p>
-    <div class="route-grid">${feats.map((r, i) => `<a class="route-card" data-link href="/booking/${todayIso()}?from=${encodeURIComponent(r.origin)}&to=${encodeURIComponent(r.destination)}"><div class="route-img"><img src="${photo(r)}" alt="${esc(r.destination)}" width="640" height="420" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><span class="badge">${esc(r.destination)}</span></div><div class="route-body"><h3>${esc(r.origin)} → ${esc(r.destination)}</h3><span>Search buses <b>→</b></span></div></a>`).join("")}</div>
-  </div></section>
-  <section class="section"><div class="wrap"><div class="features">
-    <div class="feature"><i style="background:#dff2fd">🚌</i><h3>Top-tier service</h3><p>A travel experience shaped around comfort, punctuality and service on every trip.</p></div>
-    <div class="feature"><i style="background:#fef3c7">🎟️</i><h3>Easy online booking</h3><p>Pick your seat, pay with M-PESA and get your ticket in live chat.</p></div>
-    <div class="feature"><i style="background:#d9f7e6">🛡️</i><h3>Safety first</h3><p>Well-maintained fleets and careful operating standards throughout your journey.</p></div>
-  </div></div></section>`;
+  </form></div>`;
   const dateEl = $("#date"); dateEl.min = todayIso(); dateEl.value = saved.date && saved.date >= todayIso() ? saved.date : todayIso();
   const fromEl = $("#from"), toEl = $("#to");
   const destsFor = from => [...new Set(rs.filter(r => !from || r.origin === from).map(r => r.destination))].sort();
@@ -192,9 +187,10 @@ async function viewResults() {
   const url = d => `/booking/${d}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}${isRet ? "&leg=return" : ""}${retDate ? "&return=" + retDate : ""}`;
   const days = [0, 1, 2, 3].map(i => addDays(date, i));
   app.innerHTML = `
-  <section class="results-head"><div class="wrap"><div><h1>${esc(from)}<em>→</em>${esc(to)}</h1><small>${isRet ? "Return bus · " : retDate ? "Outbound bus · " : ""}${esc(longDate(date))} ${esc(date.slice(0, 4))}</small></div><button class="edit-search" id="edit">Edit search</button></div></section>
+  <section class="hero slim"><div class="wrap"><h1>${esc(from)} to ${esc(to)}</h1><p>${isRet ? "Return bus · " : retDate ? "Outbound bus · " : ""}${esc(fullDate(date))}</p><button class="edit-search" id="edit">Edit search</button></div></section>
   <div class="wrap">
     <div class="datestrip"><button class="arrow" id="prev" ${date <= minDate ? "disabled" : ""}>‹</button>${days.map((d, i) => `<button class="${i === 0 ? "on" : ""}" data-d="${d}">${esc(dayName(d))}<b>${Number(d.slice(8))}</b>${new Date(d + "T12:00:00").toLocaleDateString("en-GB", { month: "short" })}</button>`).join("")}<button class="arrow" id="next">›</button></div>
+    <h3 class="res-h"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 11h18M7 19v-3M17 19v-3"/><circle cx="7" cy="14" r=".6"/><circle cx="17" cy="14" r=".6"/></svg> Scheduled departure results...</h3>
     <div class="count-row"><span id="count">Searching…</span></div>
     <div class="bus-list" id="buses"></div>
   </div>`;
@@ -214,14 +210,20 @@ async function viewResults() {
       store.set("mp_note", "Today's buses have already left. Showing tomorrow's buses.");
       go(url(addDays(date, 1)), true); return;
     }
-    $("#count").textContent = `${trips.length} bus${trips.length === 1 ? "" : "es"} available`;
-    if (!trips.length) { list.innerHTML = noteHtml + `<div class="empty"><b>No buses for this date</b>Try another day from the date bar, or <a href="/chat.html" style="color:var(--red);font-weight:700">chat with support</a>.</div>`; return; }
-    list.innerHTML = noteHtml + trips.map(t => { const f = t.tiers || { normal: t.fare_kes }; const am = (t.amenities || []).map(x => `<span class="am">${esc(x)}</span>`).join(""); return `<article class="bus">
-    <div class="l t">${esc(t.time)}<small>${esc(longDate(t.date))} · ${esc(t.route.origin)}</small></div>
-    <div class="mid"><b>Route: ${esc(t.route.origin)} – ${esc(t.route.destination)}</b><i></i>${esc(t.duration || "")}</div>
-    <div class="t r" style="text-align:right">${esc(t.arrival || "")}<small>${esc(longDate(arrDate(t)))} · ${esc(t.route.destination)}</small></div>
-    <div class="meta">${t.availableSeats ? `<span class="seats-left">${t.availableSeats} seat${t.availableSeats === 1 ? "" : "s"} left</span>` : `<span class="seats-left">Sold out</span>`}${am}</div>
-    <div class="price"><div class="tiers"><div>Normal<b>${ksh(f.normal)}</b></div>${f.business ? `<div>Business<b>${ksh(f.business)}</b></div>` : ""}${f.vip ? `<div>VIP<b>${ksh(f.vip)}</b></div>` : ""}</div><button class="btn sm" data-id="${esc(t._id)}" ${t.availableSeats ? "" : "disabled"}>Select seats</button></div>
+    $("#count").textContent = "";
+    if (!trips.length) { list.innerHTML = noteHtml + `<div class="info-alert">There are 0 scheduled departures for the selected route departing on the selected date. Please choose a different route or a different date.</div>`; return; }
+    list.innerHTML = noteHtml + trips.map(t => { const f = t.tiers || { normal: t.fare_kes }; return `<article class="bus">
+    <h3 class="co">Guardian Coach Ltd</h3>
+    <div class="dd"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M8 14l3 3 5-6"/></svg> DEPARTURE DATE: ${esc(fullDate(t.date).toUpperCase())}</div>
+    <div class="paywith">…pay with <b>M-PESA</b></div>
+    <div class="rows">
+      <div><span>ROUTE:</span><b>${esc(t.route.origin)} to ${esc(t.route.destination)}</b></div>
+      <div><span>BUS TYPE:</span><b>${esc(t.busType || "Luxury")}</b></div>
+      <div><span>DEPARTURE:</span><b>${esc(String(t.time).toLowerCase())}</b></div>
+      <div><span>AVAILABILITY:</span><b>${t.availableSeats ? t.availableSeats + " Seats available" : "Sold out"}</b></div>
+      <div><span>FARE:</span><b>${kes(f.normal)}</b></div>
+    </div>
+    <button class="btn block book" data-id="${esc(t._id)}" ${t.availableSeats ? "" : "disabled"}>➦ Book Seats</button>
   </article>`; }).join("");
     $$("[data-id]", list).forEach(b => b.onclick = () => openSeats(trips.find(t => t._id === b.dataset.id), null, isRet ? out0.seats.length : 0));
   };
@@ -258,8 +260,8 @@ function openSeats(trip, keep, need) {
   const logo = logoImg(26);
   const el = openSheet(`
     <div class="sheet-head">${logo}<div><h3>${esc(trip.route.origin)} → ${esc(trip.route.destination)}</h3><small>${esc(longDate(trip.date))} · ${esc(trip.time)}${trip.arrival ? " → " + esc(trip.arrival) : ""}</small><small class="ok">${trip.availableSeats} seats remaining</small></div><button class="x" aria-label="Close">×</button></div>
-    <div class="sheet-body"><div class="bus-map"><div class="bus-top"><span class="door">Door</span><b class="drv">DRIVER</b></div><div id="grid"></div></div>
-      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Occupied</span></div>
+    <div class="sheet-body"><div class="seat-help">Select a seat by tapping on the amber seat buttons. You may select as many seats as you wish (up to 8).</div><div class="bus-map"><div class="bus-top"><span class="door">Door</span><b class="drv">DRIVER</b></div><div id="grid"></div></div>
+      <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Booked</span></div>
       <p class="hint" style="text-align:center;margin-top:12px">${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return `Normal ${ksh(f.normal)}${f.business ? ` · Business ${ksh(f.business)} · VIP ${ksh(f.vip)}` : ""}`; })()} · ${need ? `choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip` : "choose up to 8 seats"}</p></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
   $(".x", el).onclick = closeSheet;
