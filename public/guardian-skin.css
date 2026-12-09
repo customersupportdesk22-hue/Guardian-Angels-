@@ -157,3 +157,21 @@ h1,h2,h3,h4,.co,.travel,.res-h{font-family:Montserrat,Roboto,sans-serif}
 .sl-dots button.on{width:28px;background:#00aeff}
 @media (min-width:700px){.slider{aspect-ratio:16/9}.sl-nav{width:50px;height:50px}.sl figcaption{padding:70px 32px 32px}}
 @media (prefers-reduced-motion:reduce){.sl,.sl img{transition:none}}
+
+/* ===== Simple city autocomplete (list directly under the field) ===== */
+.ctl{position:relative}
+.ctl input{padding-right:46px}
+.sugg{top:100%!important;bottom:auto!important;margin:4px 0 0!important;padding:0!important;
+  border:0;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.18);max-height:260px;overflow-y:auto}
+.sugg .grp,.sugg .hint-li,.sugg .hint-li.sel{display:none!important}
+.sugg .ci,.sugg .cn small{display:none!important}
+.sugg li[data-v]{display:block;padding:16px 24px;border-radius:0;border-bottom:1px solid #eee;
+  font-size:19px;font-weight:400;color:#555}
+.sugg li[data-v]:last-child{border-bottom:0}
+.sugg li[data-v]:hover,.sugg li[data-v]:active,.sugg li[data-v].on{background:#f5f6fa;color:#555}
+.sugg .cn{display:inline}
+.sugg .cn b{font-size:inherit;font-weight:400;color:inherit}
+.sugg li strong{font-weight:700;color:#444}
+.ctl-clear{position:absolute;right:4px;top:0;height:100%;width:40px;border:0;background:none;
+  color:#2a4d9b;font-size:26px;line-height:1;display:none;cursor:pointer}
+.ctl.has-value .ctl-clear{display:block}
