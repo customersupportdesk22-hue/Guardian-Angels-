@@ -320,7 +320,7 @@
       try { localStorage.setItem("mp_contact", JSON.stringify({ name, phone })); } catch {}
       $("identErr").textContent = ""; $("status").textContent = "Connecting…";
       socket = io();
-      socket.on("connect", () => { var tk = ""; try { tk = localStorage.getItem("mp_ctok_" + phone.replace(/\D/g, "").slice(-9)) || ""; } catch (e) {} socket.emit("customer:start", { name, phone, bookingRef: legs[0] ? legs[0].ref : "", token: tk }); socket.emit("push:vis", document.visibilityState !== "hidden"); });
+      socket.on("connect", () => { var tk = ""; try { tk = localStorage.getItem("mp_ctok_" + phone.replace(/\D/g, "").slice(-9)) || ""; } catch (e) {} var dv = ""; try { dv = localStorage.getItem("mp_dev"); if (!dv) { dv = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("mp_dev", dv); } } catch (e) {} socket.emit("customer:start", { name, phone, bookingRef: legs[0] ? legs[0].ref : "", token: tk, device: dv }); socket.emit("push:vis", document.visibilityState !== "hidden"); });
       socket.on("connect_error", () => { $("status").textContent = "Connection problem. Retrying…"; });
       socket.on("chat:ready", d => {
         chatId = d.chatId; try { if (d.token) localStorage.setItem("mp_ctok_" + phone.replace(/\D/g, "").slice(-9), d.token); } catch (e) {}
@@ -352,6 +352,14 @@
         const h = byId.get(d.id); if (!h) return;
         Object.keys(h.m).forEach(k => { if (!["id", "from", "at"].includes(k)) delete h.m[k]; });
         h.m.deleted = true; paint(h.el, h.m); h.el.classList.remove("sel", "out"); h.el.classList.add("gone", h.m.from === "customer" ? "out" : "in");
+      });
+      socket.on("chat:blocked", () => {
+        msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); byCid.clear(); lastDay = "";
+        try { sessionStorage.removeItem("mp_booking"); } catch (e) {}
+        legs.length = 0; chatId = null;
+        try { socket.close(); } catch (e) {}
+        $("ident").hidden = true; $("send").hidden = true; $("status").textContent = "Chat unavailable";
+        const n = document.createElement("div"); n.className = "dday"; n.textContent = "Chat and online booking are not available for this number. Please visit a Guardian Angel office."; msgs.appendChild(n);
       });
       socket.on("chat:deleted", () => {
         msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); byCid.clear(); lastDay = "";
