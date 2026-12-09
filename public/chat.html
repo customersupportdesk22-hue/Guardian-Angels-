@@ -209,7 +209,19 @@
           '<div class="hp-secure">Payments are processed securely by ' + (pb ? "PayBuddy" : "HashBack") + '. Check your M-Pesa balance first, and never share your PIN with anyone.</div>' +
           '<div class="hp-sms"><strong>BOOKING TICKET SENT BY SMS</strong><span class="hp-smstx">' + sms + '</span></div></div>';
       } else if (m.type === "status") {
-        body = '<span class="mt">' + esc(m.text || "") + '</span>';
+        const PA = {
+          "insufficient": ["💰", "Insufficient funds"],
+          "wrong-pin": ["🔒", "Incorrect M-Pesa PIN"],
+          "cancelled": ["✖", "Payment cancelled"],
+          "pending": ["⏳", "Awaiting confirmation"],
+          "not-sent": ["📵", "M-Pesa prompt not sent"],
+          "failed": ["⚠️", "Payment not completed"]
+        };
+        const pa = m.statusKind && PA[m.statusKind];
+        if (pa) {
+          el.classList.add("pa", "k-" + m.statusKind);
+          body = '<div class="pa-h"><span class="pa-i">' + pa[0] + '</span><b>' + pa[1] + '</b></div><span class="mt">' + esc(m.text || "") + '</span>';
+        } else body = '<span class="mt">' + esc(m.text || "") + '</span>';
       } else {
         body = '<span class="mt">' + esc(m.text || "") + '</span>';
       }
@@ -232,7 +244,7 @@
       if (fromSocket && m.from !== "customer") { markSeen(); if (legs.length && sumOpen) setSum(false); }
     }
     const toastEl = document.createElement("div"); toastEl.id = "toast"; document.body.appendChild(toastEl);
-    function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(toastEl._h); toastEl._h = setTimeout(() => toastEl.classList.remove("on"), 4000); }
+    function toast(t, bad) { toastEl.textContent = t; toastEl.classList.toggle("bad", !!bad); toastEl.classList.add("on"); clearTimeout(toastEl._h); toastEl._h = setTimeout(() => toastEl.classList.remove("on"), 4000); }
     msgs.addEventListener("input", e => {
       const inp = e.target.closest && e.target.closest(".hp-phone"); if (!inp) return;
       const t = inp.closest(".m").querySelector(".hp-smstx");
@@ -334,12 +346,21 @@
       socket.on("hashpay:result", r => {
         if (!r || r.success) return;
         msgs.querySelectorAll('.hp-pay[data-ref="' + (r.ref || "") + '"]').forEach(b => { const m = byId.get(b.dataset.mid); if (m) paint(m.el, m.m); });
-        if (r.message) toast(r.message);
+        if (r.message) toast(r.message, true);
       });
       socket.on("message:deleted", d => {
         const h = byId.get(d.id); if (!h) return;
         Object.keys(h.m).forEach(k => { if (!["id", "from", "at"].includes(k)) delete h.m[k]; });
         h.m.deleted = true; paint(h.el, h.m); h.el.classList.remove("sel", "out"); h.el.classList.add("gone", h.m.from === "customer" ? "out" : "in");
+      });
+      socket.on("chat:deleted", () => {
+        msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); byCid.clear(); lastDay = "";
+        try { localStorage.removeItem("mp_ctok_" + $("phone").value.replace(/\D/g, "").slice(-9)); sessionStorage.removeItem("mp_booking"); } catch (e) {}
+        legs.length = 0; chatId = null;
+        try { socket.close(); } catch (e) {}
+        $("ident").hidden = false; $("send").hidden = true; $("status").textContent = "Chat closed";
+        const n = document.createElement("div"); n.className = "dday"; n.textContent = "This conversation was closed by Guardian Angel support. Enter your details below to start a new chat."; msgs.appendChild(n);
+        fit();
       });
       socket.on("chat:cleared", () => {
         msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); byCid.clear(); lastDay = "";

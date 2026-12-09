@@ -445,3 +445,16 @@ body:has(.sheet-back){overflow:hidden}
 
 /* city dropdown opens upwards */
 .sugg{top:auto;bottom:100%;margin:0 0 6px;box-shadow:0 -14px 34px #131a2a26}
+
+/* HashPay / M-Pesa payment alerts */
+.m.pa{align-self:stretch;max-width:94%;border-left:5px solid #6b7280;border-radius:12px;padding:12px 14px 8px;background:#f3f4f6;color:#1f2937;border-top:1px solid #e5e7eb;border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.m.pa .pa-h{display:flex;align-items:center;gap:9px;margin-bottom:6px;font-size:15px;letter-spacing:.01em}
+.m.pa .pa-i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:14px;flex:none;background:#fff}
+.m.pa .mt{font-size:14px;line-height:1.55}
+.m.pa.k-insufficient{background:#fff7ed;border-left-color:#ea580c;border-color:#fed7aa;color:#7c2d12}.m.pa.k-insufficient .pa-h{color:#c2410c}.m.pa.k-insufficient .pa-i{background:#ffedd5}
+.m.pa.k-wrong-pin{background:#fef2f2;border-left-color:#dc2626;border-color:#fecaca;color:#7f1d1d}.m.pa.k-wrong-pin .pa-h{color:#b91c1c}.m.pa.k-wrong-pin .pa-i{background:#fee2e2}
+.m.pa.k-failed,.m.pa.k-not-sent{background:#fef2f2;border-left-color:#dc2626;border-color:#fecaca;color:#7f1d1d}.m.pa.k-failed .pa-h,.m.pa.k-not-sent .pa-h{color:#b91c1c}.m.pa.k-failed .pa-i,.m.pa.k-not-sent .pa-i{background:#fee2e2}
+.m.pa.k-cancelled{background:#f8fafc;border-left-color:#64748b;border-color:#e2e8f0;color:#334155}.m.pa.k-cancelled .pa-h{color:#475569}
+.m.pa.k-pending{background:#eff6ff;border-left-color:#2563eb;border-color:#bfdbfe;color:#1e3a8a}.m.pa.k-pending .pa-h{color:#1d4ed8}.m.pa.k-pending .pa-i{background:#dbeafe}
+.m.pa .mm{color:inherit}
+#toast.bad{background:#b91c1c}
