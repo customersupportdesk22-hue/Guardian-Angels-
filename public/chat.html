@@ -25,6 +25,12 @@
       <div class="m in" id="greet"><span class="mt">Karibu! Enter your name and phone number below to start a booking support conversation.</span><span class="mm">Guardian Angel</span></div>
     </main>
 
+    <div class="cchips" id="chips" hidden>
+      <button type="button" class="chip" data-act="book">🎫 Book now</button>
+      <button type="button" class="chip" data-act="price">💰 Check price</button>
+      <button type="button" class="chip" data-act="times">🕒 Departure time</button>
+    </div>
+
     <form id="ident" class="cident">
       <input class="in" id="name" placeholder="Your name" autocomplete="name" enterkeyhint="next">
       <input class="in" id="phone" placeholder="Phone, e.g. +254712345678" inputmode="tel" autocomplete="tel" enterkeyhint="go">
@@ -229,6 +235,19 @@
       setTimeout(pushGate, 0);
       el.innerHTML = body + '<span class="mm">' + clock(m.at) + (m.from === "customer" ? " " + stateHtml(m) : "") + '</span>' + (canDel ? '<button type="button" class="mdel" data-id="' + esc(m.id) + '">Delete message</button>' : "");
     }
+    /* quick actions: shown until the customer has a booking (booking card + payment card) in the chat */
+    let chatReady = false;
+    function updateChips() {
+      const el = $("chips"); if (!el) return;
+      const hasBooking = legs.length > 0 || Array.from(byId.values()).some(h => h.m && (h.m.type === "booking" || h.m.type === "hashpay" || h.m.type === "payment"));
+      el.hidden = !chatReady || hasBooking;
+    }
+    $("chips").addEventListener("click", e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      if (b.dataset.act === "book") { location.href = "/"; return; }
+      if (b.dataset.act === "price") sendText("Hello, I would like to know the bus fare. Please help me with the price.");
+      if (b.dataset.act === "times") sendText("Hello, what are the departure times?");
+    });
     function bubble(m, fromSocket) {
       if (m.hidden) return;
       if (m.id && byId.has(m.id)) return;
@@ -240,7 +259,7 @@
       msgs.appendChild(el);
       if (m.id) byId.set(m.id, { el, m });
       if (m.cid) byCid.set(m.cid, el);
-      toEnd();
+      toEnd(); updateChips();
       if (fromSocket && m.from !== "customer") { markSeen(); if (legs.length && sumOpen) setSum(false); }
     }
     const toastEl = document.createElement("div"); toastEl.id = "toast"; document.body.appendChild(toastEl);
@@ -329,7 +348,7 @@
         const sent = new Set((d.messages || []).filter(m => m.type === "booking").map(m => m.booking.ref));
         legs.forEach(l => { if (!sent.has(l.ref)) socket.emit("customer:booking", { chatId, ref: l.ref, from: l.from, to: l.to, date: l.date, time: l.time, seats: l.seats, amount: l.amount }); });
         $("ident").hidden = true; $("send").hidden = false; $("status").textContent = "Online · an agent will reply shortly";
-        fit(); markSeen(); pushInit();
+        chatReady = true; updateChips(); fit(); markSeen(); pushInit();
         const sig = enq ? [enq.from, enq.to, enq.date, enq.ret].join("|") : "";
         if (!legs.length && enq && sessionStorage.getItem("mp_enq_sent") !== sig) {
           sessionStorage.setItem("mp_enq_sent", sig);
@@ -356,7 +375,7 @@
       socket.on("chat:blocked", () => {
         msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); byCid.clear(); lastDay = "";
         try { sessionStorage.removeItem("mp_booking"); } catch (e) {}
-        legs.length = 0; chatId = null;
+        legs.length = 0; chatId = null; chatReady = false; updateChips();
         try { socket.close(); } catch (e) {}
         $("ident").hidden = true; $("send").hidden = true; $("status").textContent = "Chat unavailable";
         const n = document.createElement("div"); n.className = "dday"; n.textContent = "Chat and online booking are not available for this number. Please visit a Guardian Angel office."; msgs.appendChild(n);
@@ -364,7 +383,7 @@
       socket.on("chat:deleted", () => {
         msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); byCid.clear(); lastDay = "";
         try { localStorage.removeItem("mp_ctok_" + $("phone").value.replace(/\D/g, "").slice(-9)); sessionStorage.removeItem("mp_booking"); } catch (e) {}
-        legs.length = 0; chatId = null;
+        legs.length = 0; chatId = null; chatReady = false; updateChips();
         try { socket.close(); } catch (e) {}
         $("ident").hidden = false; $("send").hidden = true; $("status").textContent = "Chat closed";
         const n = document.createElement("div"); n.className = "dday"; n.textContent = "This conversation was closed by Guardian Angel support. Enter your details below to start a new chat."; msgs.appendChild(n);

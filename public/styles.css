@@ -458,3 +458,12 @@ body:has(.sheet-back){overflow:hidden}
 .m.pa.k-pending{background:#eff6ff;border-left-color:#2563eb;border-color:#bfdbfe;color:#1e3a8a}.m.pa.k-pending .pa-h{color:#1d4ed8}.m.pa.k-pending .pa-i{background:#dbeafe}
 .m.pa .mm{color:inherit}
 #toast.bad{background:#b91c1c}
+
+/* quick actions */
+.cchips{flex:none;display:flex;gap:8px;padding:8px 12px;overflow-x:auto;background:#f4f6fb;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.cchips[hidden]{display:none}
+.cchips .chip{flex:none;border:1px solid #cfd6e4;background:#fff;color:#131a2a;font:inherit;font-size:13px;font-weight:700;padding:9px 14px;border-radius:999px;white-space:nowrap;cursor:pointer}
+.cchips .chip:active{background:#e8eefb}
+/* booking card + payment card: same width, centred, with a clean gap between them */
+.m.card-msg.bookcard,.m.paycard{align-self:center;width:min(94%,330px);max-width:330px}
+.m.card-msg.bookcard+.m.paycard,.m.paycard+.m.card-msg.bookcard{margin-top:12px}
