@@ -308,10 +308,10 @@
       try { localStorage.setItem("mp_contact", JSON.stringify({ name, phone })); } catch {}
       $("identErr").textContent = ""; $("status").textContent = "Connecting…";
       socket = io();
-      socket.on("connect", () => { socket.emit("customer:start", { name, phone, bookingRef: legs[0] ? legs[0].ref : "" }); socket.emit("push:vis", document.visibilityState !== "hidden"); });
+      socket.on("connect", () => { var tk = ""; try { tk = localStorage.getItem("mp_ctok_" + phone.replace(/\D/g, "").slice(-9)) || ""; } catch (e) {} socket.emit("customer:start", { name, phone, bookingRef: legs[0] ? legs[0].ref : "", token: tk }); socket.emit("push:vis", document.visibilityState !== "hidden"); });
       socket.on("connect_error", () => { $("status").textContent = "Connection problem. Retrying…"; });
       socket.on("chat:ready", d => {
-        chatId = d.chatId;
+        chatId = d.chatId; try { if (d.token) localStorage.setItem("mp_ctok_" + phone.replace(/\D/g, "").slice(-9), d.token); } catch (e) {}
         const g = $("greet"); if (g) g.remove(); msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); lastDay = "";
         (d.messages || []).forEach(m => bubble(m, false));
         const sent = new Set((d.messages || []).filter(m => m.type === "booking").map(m => m.booking.ref));

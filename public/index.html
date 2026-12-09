@@ -41,6 +41,27 @@
     <a class="dl" id="app-dl" href="#">DOWNLOAD NOW!</a>
   </div></section>
 
+  <section class="gallery" aria-label="Our fleet"><div class="wrap">
+    <small>TRAVEL IN STYLE</small>
+    <h2>Meet The Guardian Fleet</h2>
+    <p class="gl-sub">Modern Isuzu coaches, comfortable reclining seats and a ride that is truly the best ahead of the rest.</p>
+    <div class="slider" id="slider" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Guardian fleet photos">
+      <div class="sl-track">
+        <figure class="sl active"><div class="sl-bg" style="background-image:url(/img/fleet.jpg)"></div><img src="/img/fleet.jpg" alt="Row of The Guardian coaches lined up" width="557" height="551"><figcaption><b>Our Fleet</b><span>Brand new coaches ready for the road</span></figcaption></figure>
+        <figure class="sl"><div class="sl-bg" style="background-image:url(/img/interior.jpg)"></div><img src="/img/interior.jpg" alt="Spacious interior with red reclining seats" width="554" height="554" loading="lazy"><figcaption><b>Comfort Inside</b><span>Spacious reclining seats with headrests</span></figcaption></figure>
+        <figure class="sl"><div class="sl-bg" style="background-image:url(/img/front.jpg)"></div><img src="/img/front.jpg" alt="Front of The Guardian coach heading to Busia" width="523" height="586" loading="lazy"><figcaption><b>Nairobi - Busia</b><span>Ambient cabin lighting on every trip</span></figcaption></figure>
+        <figure class="sl"><div class="sl-bg" style="background-image:url(/img/nairobi-kisumu.jpg)"></div><img src="/img/nairobi-kisumu.jpg" alt="The Guardian coach on the Nairobi to Kisumu route" width="588" height="441" loading="lazy"><figcaption><b>Nairobi - Kisumu</b><span>Safe, reliable travel across the country</span></figcaption></figure>
+        <figure class="sl"><div class="sl-bg" style="background-image:url(/img/launch.jpg)"></div><img src="/img/launch.jpg" alt="Guardian team flagging off new coaches" width="678" height="452" loading="lazy"><figcaption><b>Flag-off Day</b><span>Proudly serving travellers with new coaches</span></figcaption></figure>
+        <figure class="sl"><div class="sl-bg" style="background-image:url(/img/rear.jpg)"></div><img src="/img/rear.jpg" alt="Rear view of Guardian coaches at the depot" width="679" height="451" loading="lazy"><figcaption><b>The Best Ahead Of The Rest</b><span>Well maintained, always on schedule</span></figcaption></figure>
+      </div>
+      <button class="sl-nav prev" type="button" aria-label="Previous slide"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="sl-nav next" type="button" aria-label="Next slide"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="sl-count" aria-live="polite"><span id="sl-cur">1</span> / <span id="sl-tot">6</span></div>
+      <div class="sl-bar"><i id="sl-prog"></i></div>
+    </div>
+    <div class="sl-dots" id="sl-dots" role="tablist" aria-label="Choose slide"></div>
+  </div></section>
+
   <section class="contact"><div class="wrap">
     <h2>Contact Us</h2>
     <div class="ci"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2"/></svg><div><b>NAIROBI - KENYA</b><span>Railways Godowns,<br>Haile Selassie Avenue</span></div></div>
@@ -84,6 +105,45 @@
     } catch (x) { m.className = "cmsg bad"; m.textContent = x.message; }
     b.disabled = false;
   });
+  </script>
+  <script>
+  (function () {
+    var root = document.getElementById("slider"); if (!root) return;
+    var slides = root.querySelectorAll(".sl"), dotsEl = document.getElementById("sl-dots"),
+        cur = document.getElementById("sl-cur"), prog = document.getElementById("sl-prog"),
+        n = slides.length, i = 0, DELAY = 5000, timer = null, paused = false, dots = [];
+    document.getElementById("sl-tot").textContent = n;
+    for (var k = 0; k < n; k++) (function (k) {
+      var d = document.createElement("button"); d.type = "button"; d.setAttribute("role", "tab");
+      d.setAttribute("aria-label", "Slide " + (k + 1)); d.addEventListener("click", function () { go(k, true); });
+      dotsEl.appendChild(d); dots.push(d);
+    })(k);
+    function restartBar() {
+      prog.style.transition = "none"; prog.style.width = "0";
+      void prog.offsetWidth;
+      if (!paused && !matchMedia("(prefers-reduced-motion: reduce)").matches) { prog.style.transition = "width " + DELAY + "ms linear"; prog.style.width = "100%"; }
+    }
+    function schedule() { clearTimeout(timer); restartBar(); if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return; timer = setTimeout(function () { go(i + 1); }, DELAY); }
+    function go(x, user) {
+      i = (x + n) % n;
+      slides.forEach(function (s, j) { s.classList.toggle("active", j === i); s.setAttribute("aria-hidden", j === i ? "false" : "true"); });
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === i); d.setAttribute("aria-selected", j === i ? "true" : "false"); });
+      cur.textContent = i + 1; schedule();
+    }
+    root.querySelector(".prev").addEventListener("click", function () { go(i - 1, true); });
+    root.querySelector(".next").addEventListener("click", function () { go(i + 1, true); });
+    root.addEventListener("mouseenter", function () { paused = true; schedule(); });
+    root.addEventListener("mouseleave", function () { paused = false; schedule(); });
+    root.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") go(i - 1, true); else if (e.key === "ArrowRight") go(i + 1, true); });
+    var sx = null;
+    root.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; paused = true; clearTimeout(timer); }, { passive: true });
+    root.addEventListener("touchend", function (e) {
+      var dx = e.changedTouches[0].clientX - sx; paused = false;
+      if (Math.abs(dx) > 40) go(dx < 0 ? i + 1 : i - 1, true); else schedule();
+    }, { passive: true });
+    document.addEventListener("visibilitychange", function () { paused = document.hidden; schedule(); });
+    go(0);
+  })();
   </script>
   <script src="/app.js" defer></script>
 </body>
