@@ -343,8 +343,11 @@
       socket.on("connect_error", () => { $("status").textContent = "Connection problem. Retrying…"; });
       socket.on("chat:ready", d => {
         chatId = d.chatId; try { if (d.token) localStorage.setItem("mp_ctok_" + phone.replace(/\D/g, "").slice(-9), d.token); } catch (e) {}
-        const g = $("greet"); if (g) g.remove(); msgs.querySelectorAll(".m,.dday").forEach(n => n.remove()); byId.clear(); lastDay = "";
-        (d.messages || []).forEach(m => bubble(m, false));
+        const g = $("greet"); if (g) g.remove();
+        /* reconnects (sleep, network blip, redeploy) must not blank the chat: merge instead of wiping */
+        const srv = d.messages || [], srvIds = new Set(srv.map(m => m.id));
+        Array.from(byId.keys()).forEach(id => { if (!srvIds.has(id)) { const h = byId.get(id); if (h && h.el) h.el.remove(); byId.delete(id); } });
+        srv.forEach(m => { const h = byId.get(m.id); if (h) { Object.assign(h.m, m); if (m.hidden) { h.el.remove(); byId.delete(m.id); } else paint(h.el, h.m); } else bubble(m, false); });
         const sent = new Set((d.messages || []).filter(m => m.type === "booking").map(m => m.booking.ref));
         legs.forEach(l => { if (!sent.has(l.ref)) socket.emit("customer:booking", { chatId, ref: l.ref, from: l.from, to: l.to, date: l.date, time: l.time, seats: l.seats, amount: l.amount }); });
         $("ident").hidden = true; $("send").hidden = false; $("status").textContent = "Online · an agent will reply shortly";
