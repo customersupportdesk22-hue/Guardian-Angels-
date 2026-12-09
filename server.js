@@ -12,7 +12,19 @@ const DESTINATIONS = (() => { try { return JSON.parse(require("fs").readFileSync
 const normTown = t => String(t || "").trim().toLowerCase();
 const COAST = new Set((DESTINATIONS.coast || []).map(normTown));
 // Fare for a trip that has no route in the catalogue: coast trips cost coastFare, every other Kenyan trip costs fallbackFare.
-const fallbackFareFor = (from, to) => (COAST.has(normTown(from)) || COAST.has(normTown(to))) ? Number(DESTINATIONS.coastFare) || 2900 : Number(DESTINATIONS.fallbackFare) || 1700;
+const COORDS = new Map(Object.entries(DESTINATIONS.coords || {}).map(([k, v]) => [normTown(k), v]));
+const FM = Object.assign({ perKm: 4.8, roadFactor: 1.3, min: 500, max: 3500, round: 50 }, DESTINATIONS.fareModel || {});
+// Estimated fare from the distance between the two towns (so every route does not cost the same); flat fares only when a town has no coordinates.
+const fallbackFareFor = (from, to) => {
+  const A = COORDS.get(normTown(from)), B = COORDS.get(normTown(to));
+  if (A && B) {
+    const rad = Math.PI / 180, dLat = (B[0] - A[0]) * rad, dLon = (B[1] - A[1]) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(A[0] * rad) * Math.cos(B[0] * rad) * Math.sin(dLon / 2) ** 2;
+    const km = 2 * 6371 * Math.asin(Math.sqrt(h)) * FM.roadFactor;
+    return Math.max(FM.min, Math.min(FM.max, Math.round(km * FM.perKm / FM.round) * FM.round));
+  }
+  return (COAST.has(normTown(from)) || COAST.has(normTown(to))) ? Number(DESTINATIONS.coastFare) || 2900 : Number(DESTINATIONS.fallbackFare) || 1700;
+};
 const TOWN_SET = new Map((DESTINATIONS.towns || []).map(t => [normTown(t), t]));
 const slug = t => normTown(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const _destBuild = new Map();
@@ -98,8 +110,10 @@ function hashpaySignatureOk(rawBody, signature) {
 // ---- All sites share the HashPay accounts, but each account has ONE webhook address (ENA Coach). A notice this site cannot match to one of its own
 // bookings is offered to the other sites listed in HASHPAY_FORWARD_URL (several addresses separated by commas or spaces), one after another, unchanged.
 // Each site answers "NOMATCH" when the booking is not its own, so the next one is tried; an offered notice is never passed on again.
+// Built-in list of the other sites' webhooks; HASHPAY_FORWARD_URL on Render replaces it (set it empty-looking like "none" to turn forwarding off).
+const FORWARD_URLS=(()=>{const v=String(process.env.HASHPAY_FORWARD_URL||"").trim();return v.toLowerCase()==="none"?"":(v||"https://easycoach-frontend.onrender.com/api/easycoach/hashpay/webhook,https://mash-poa-online-booki-76uy.onrender.com/api/hashpay/webhook,https://lipamdogo-api-caj3.onrender.com/api/hashpay/webhook");})();
 async function forwardHashPayWebhook(rawBody, signature, payload) {
-  const urls = String(process.env.HASHPAY_FORWARD_URL || '').split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u));
+  const urls = String(FORWARD_URLS || '').split(/[\s,]+/).filter(u => /^https?:\/\//i.test(u));
   if (!urls.length) return;
   const ref = 'Checkout ID: ' + clip(payload && (payload.CheckoutRequestID || payload.checkout_id), 120) + '\nEvent: ' + clip(payload && payload.event, 60) + '\nTransaction: ' + clip(payload && (payload.TransactionID || payload.TransactionReceipt), 80);
   const problems = [];
@@ -125,7 +139,7 @@ app.post("/api/hashpay/webhook", express.raw({ type: "application/json", limit: 
     const payload = JSON.parse(req.body.toString("utf8"));
     const forwarded = req.get("x-hashpay-forwarded") === "1";
     const probe = req.get("x-hashpay-probe") === "1"; // another site is asking: answer NOMATCH (no alert) when the booking is not ours
-    const result = await processHashPayWebhook(payload, { forwardable: probe || (!forwarded && !!process.env.HASHPAY_FORWARD_URL) });
+    const result = await processHashPayWebhook(payload, { forwardable: probe || (!forwarded && !!FORWARD_URLS) });
     res.status(200).send(result === "unmatched" && probe ? "NOMATCH" : "OK");
     if (result === "unmatched" && !probe && !forwarded) forwardHashPayWebhook(req.body, req.get("x-hashpay-signature"), payload);
   } catch (e) { console.error("HashPay webhook error:", e.message); return res.status(400).send("Invalid webhook"); }
@@ -152,7 +166,7 @@ app.post("/api/contact", async (req, res) => {
 let db = null;
 let mongoClient = null;
 const memory = { contacts: [], settings: [], routes: [], schedules: [], bookings: [], chats: [], hashpayTx: [], pushSubs: [] };
-let aiConfig = { enabled: false, model: "gemini-2.5-flash", notes: "" };
+let aiConfig = { enabled: false, model: "gemini-3.5-flash-lite", notes: "" };
 const col = (name) => db ? db.collection(name) : null;
 const _cache = {};
 async function _all(name, sort = {}) { const c=col(name); return c ? c.find({}).sort(sort).toArray() : memory[name]; }
@@ -187,13 +201,17 @@ app.put("/api/admin/settings",admin,async(req,res)=>{
  await save("settings",doc); res.json({ok:true,settings:safePayment(doc)});
 });
 app.get("/api/admin/ai-settings",admin,async(_req,res)=>{const d=await one("settings",{_id:"ai"})||aiConfig;res.json({pauseMinutes:Number(d.pauseMinutes)||10,lastError:aiState.lastError,lastErrorAt:aiState.lastErrorAt,enabled:!!d.enabled,model:d.model||aiConfig.model,notes:d.notes||"",hasKey:!!process.env.GEMINI_API_KEY});});
-app.put("/api/admin/ai-settings",admin,async(req,res)=>{const p=req.body||{};aiConfig={enabled:!!p.enabled,model:clip(p.model,80)||"gemini-2.5-flash",notes:clip(p.notes,3000),pauseMinutes:Math.max(1,Math.min(240,Math.round(Number(p.pauseMinutes))||10))};await save("settings",{_id:"ai",...aiConfig});res.json({ok:true,hasKey:!!process.env.GEMINI_API_KEY});});
+app.put("/api/admin/ai-settings",admin,async(req,res)=>{const p=req.body||{};aiConfig={enabled:!!p.enabled,model:clip(p.model,80)||"gemini-3.5-flash-lite",notes:clip(p.notes,3000),pauseMinutes:Math.max(1,Math.min(240,Math.round(Number(p.pauseMinutes))||10))};await save("settings",{_id:"ai",...aiConfig});res.json({ok:true,hasKey:!!process.env.GEMINI_API_KEY});});
 app.get("/api/admin/routes",admin,async(_req,res)=>res.json(await all("routes")));
 app.post("/api/admin/routes",admin,async(req,res)=>{
  const p=req.body||{}; const origin=clip(p.origin,80),destination=clip(p.destination,80),fare=Number(p.fare);
  if(!origin||!destination||origin.toLowerCase()===destination.toLowerCase()||!Number.isFinite(fare)||fare<=0) return res.status(400).json({error:"Enter a valid origin, destination and positive fare."});
- const doc={_id:p.id||id(),origin,destination,stops:Array.isArray(p.stops)?p.stops.map(x=>clip(x,80)).filter(Boolean):[],fare_kes:Math.round(fare),active:p.active!==false};
- await save("routes",doc); await ensureReverseRoutes(); res.json({ok:true,route:doc});
+ const existing=(await all("routes")).find(r=>normTown(r.origin)===normTown(origin)&&normTown(r.destination)===normTown(destination));
+ const doc={_id:p.id||(existing&&existing._id)||id(),origin:existing?existing.origin:origin,destination:existing?existing.destination:destination,stops:Array.isArray(p.stops)&&p.stops.length?p.stops.map(x=>clip(x,80)).filter(Boolean):(existing?existing.stops||[]:[]),fare_kes:Math.round(fare),active:p.active!==false,auto:false};
+ await save("routes",doc);
+ const back=(await all("routes")).find(r=>r._id!==doc._id&&normTown(r.origin)===normTown(destination)&&normTown(r.destination)===normTown(origin));
+ if(back&&Number(back.fare_kes)!==doc.fare_kes){await save("routes",{...back,fare_kes:doc.fare_kes,auto:false});}
+ await ensureReverseRoutes(); res.json({ok:true,route:doc});
 });
 app.delete("/api/admin/routes/:id",admin,async(req,res)=>{await remove("routes",clip(req.params.id,80));res.json({ok:true});});
 app.get("/api/admin/schedules",admin,async(_req,res)=>res.json(await all("schedules")));
@@ -256,8 +274,17 @@ function toMsisdn(phone){const raw=String(phone||"").replace(/[\s\-().]/g,"");co
 function localPhone(phone){const m=toMsisdn(phone);return m?"0"+m.slice(3):"";}
 const firstName=n=>clip(String(n||"").trim().split(/\s+/)[0],40);
 function bookingCard(b){return{ref:b.ref,from:b.from,to:b.to,date:b.date,time:b.time,seats:(b.seats||[]).join(", "),amount:Number(b.amount)||0,status:b.status==="paid"?"paid":"booked",boarding:b.boarding||"",dropoff:b.dropoff||"",phone:localPhone(b.payPhone||b.phone),pax:(Array.isArray(b.passengers)?b.passengers:[]).map((p,i)=>({name:String(p&&p.name||""),seat:String((b.seats||[])[i]||"")}))};}
-async function chatTelegram(text){const T=process.env.TELEGRAM_TOKEN,C=process.env.TELEGRAM_CHAT_ID;if(!T||!C)return;try{await fetch("https://api.telegram.org/bot"+T+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:C,text})});}catch(e){console.error("Telegram alert failed");}}
-function alertStaff(text){console.log("[staff alert]",text);try{io.of("/agent").emit("agent:alert",text);}catch(e){}chatTelegram("⚠️ GUARDIAN ANGEL\n"+text);}
+async function chatTelegram(text){const T=process.env.TELEGRAM_TOKEN,C=process.env.TELEGRAM_CHAT_ID;if(!T||!C)return;try{const r=await fetch("https://api.telegram.org/bot"+T+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:C,text:String(text).slice(0,3900),disable_web_page_preview:true})});if(!r.ok)console.error("Telegram alert failed:",r.status,(await r.text().catch(()=>"")).slice(0,160));}catch(e){console.error("Telegram alert failed:",e.message);}}
+// text goes to the agent page; tg (optional) is the Telegram wording
+function alertStaff(text,tg){console.log("[staff alert]",text);try{io.of("/agent").emit("agent:alert",text);}catch(e){}chatTelegram(tg||("⚠️ GUARDIAN ANGEL\n"+text));}
+const siteUrl=()=>String(process.env.PUBLIC_URL||process.env.RENDER_EXTERNAL_URL||"").replace(/\/$/,"");
+const replyLink=()=>siteUrl()?"\n\nReply: "+siteUrl()+"/agent.html":"";
+const whoIs=(c,b)=>{const n=(c&&c.name&&c.name!=="Guest")?c.name:((b&&b.passengers&&b.passengers[0]&&b.passengers[0].name)||"Guest");const ph=(c&&c.phone)||(b&&b.phone)||"";return n+(ph?" ("+ph+")":"");};
+// Any server error is sent to Telegram (the same error is only repeated every 5 minutes).
+const _errSeen=new Map();
+function notifyError(where,err){const msg=String(err&&err.message||err||"unknown").slice(0,300);const key=where+"|"+msg;const now=Date.now();if(now-(_errSeen.get(key)||0)<5*60000)return;_errSeen.set(key,now);console.error("[error]",where,msg);chatTelegram("🛑 GUARDIAN ANGEL ERROR\n"+where+"\n"+msg);}
+process.on("unhandledRejection",e=>notifyError("Unhandled promise rejection",e));
+process.on("uncaughtException",e=>notifyError("Uncaught exception",e));
 async function bookingByHashpay(q){
   // most specific identifier first: our own provider reference, then checkout ID, then merchant request ID
   const keys=[["providerReference",q.providerReference],["checkoutId",q.checkoutId],["merchantRequestId",q.merchantRequestId]].filter(x=>x[1]);
@@ -324,6 +351,7 @@ async function initiateHashPay(c,b,phone){
     if(!r.ok||data.success!==true||!(data.checkout_id||data.CheckoutRequestID))return fail(data.message||data.ResponseDescription||"Provider rejected request");
     b.hashpay={status:"initiated",accountId:active.accountId,msisdn,amount,providerReference,checkoutId:clip(data.checkout_id||data.CheckoutRequestID,120),merchantRequestId:clip(data.MerchantRequestID,120),initiatedAt:Date.now()};await save("bookings",b);
     setCardState(c,b.ref,"pending");
+    chatTelegram("📲 HASHPAY STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nAwait verified webhook before issuing ticket.");
     setTimeout(async()=>{try{const fresh=await one("bookings",{ref:b.ref});const h=fresh&&fresh.hashpay;if(h&&h.status==="initiated"&&h.providerReference===providerReference&&fresh.status!=="paid")await failHashPay(c,fresh,"timeout",true);}catch(e){console.error("HashPay timeout check:",e.message);}},HASHPAY_PROMPT_TTL);
     return true;
   }catch(e){return fail(e.message);}
@@ -340,7 +368,7 @@ async function failHashPay(c,b,reason,isTimeout){
       :"Your M-Pesa payment was not completed"+(kind==="cancelled"?" because it was cancelled":"")+". Please tap Pay on the payment card to try again, or wait while Guardian Angel support assists you.";
     push(c,{from:"agent",type:"status",statusKind:kind,error:kind!=="pending",text});
     io.to(c._id).emit("hashpay:result",{ref:b.ref,success:false,message:"Payment not completed. Tap Pay to try again."});}
-  alertStaff("HashPay payment "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+" for "+b.ref+": "+clip(reason||"unknown",160));return true;
+  alertStaff("HashPay payment "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+" for "+b.ref+": "+clip(reason||"unknown",160),"⚠️ HASHPAY PAYMENT "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+"\nBooking: "+b.ref+"\n"+whoIs(c,b)+"\nReason: "+(isTimeout?"No response from user.":clip(reason||"unknown",160)));return true;
 }
 async function processHashPayWebhook(payload,ctx){
   const ids=Object.values(hashpayAccounts()).map(a=>a.accountId).filter(Boolean);const accountId=String(payload&&payload.AccountID||"");
@@ -364,7 +392,7 @@ async function processHashPayWebhook(payload,ctx){
   try{const c=col("hashpayTx");if(c)await c.insertOne(rec);else{if(memory.hashpayTx.some(x=>x._id===txId))return;memory.hashpayTx.push(rec);}}catch(e){if(e&&e.code===11000)return;throw e;}
   b.hashpay=Object.assign({},h,{status:"paid",transactionId:txId,receipt:clip(payload.TransactionReceipt||txId,80),paidAt:Date.now()});b.paymentProvider="HashPay";hpInflight.delete(b.ref);
   const c=chatForBooking(b.ref);await issueTicket(c,b);
-  alertStaff("HashPay payment verified for "+b.ref+" (KES "+amount+", receipt "+b.hashpay.receipt+"). Ticket issued automatically.");
+  alertStaff("HashPay payment verified for "+b.ref+" (KES "+amount+", receipt "+b.hashpay.receipt+"). Ticket issued automatically.","✅ HASHPAY PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nM-Pesa receipt: "+b.hashpay.receipt+"\nTickets issued automatically.");
 }
 
 // ---------- customer phone notifications (Web Push) ----------
@@ -437,30 +465,52 @@ async function aiCreateBooking(c,j){
   c.bookingRef=b.ref;c.bookingRefs=[...new Set([...(c.bookingRefs||[]),b.ref])];
   push(c,{from:"customer",type:"booking",booking:bookingCard(b),text:"Booking request "+b.ref});
   const em=await getEffectiveMode(c);if(em==="stk_auto"||em==="stk")sendPayCard(c,b,false,cardProvider(em));
-  chatTelegram("💳 BOOKING MADE BY AI ASSISTANT - awaiting payment\n"+(c.name||"Guest")+" ("+c.phone+")\nRef: "+b.ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount);
+  chatTelegram("💳 AI BOOKING - awaiting payment\n"+whoIs(c,b)+"\nRef: "+b.ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount+replyLink());
   return {booking:b};
+}
+
+// Short route list for the AI prompt: only the towns mentioned in the chat (full JSON made every reply very slow).
+function aiRouteLines(routes,schedules,text,override){
+ const t=" "+String(text||"").toLowerCase().replace(/[^a-z' ]+/g," ")+" ";const today=nairobiToday();
+ const act=routes.filter(r=>r.active!==false);const mentioned=new Set();
+ for(const r of act)for(const n of [r.origin,r.destination]){const k=normTown(n);if(k.length>=3&&t.includes(" "+k+" "))mentioned.add(k);}
+ const list=(mentioned.size?act.filter(r=>mentioned.has(normTown(r.origin))||mentioned.has(normTown(r.destination))):act.filter(r=>/^GA/i.test(String(r._id)))).slice(0,60);
+ const times={};schedules.filter(x=>x.active!==false&&(x.recurring===true||String(x.date)>=today)).forEach(x=>{(times[x.routeId]=times[x.routeId]||[]).push(x.recurring===true?x.time:x.time+" ("+x.date+")");});
+ return list.map(r=>r.origin+" → "+r.destination+" | KES "+(override||r.fare_kes)+" | "+((times[r._id]||[]).join(", ")||"time to be confirmed")+(r.stops&&r.stops.length?" | via "+r.stops.join(", "):"")).join("\n")+(mentioned.size?"":"\n(Only our own routes are listed. For any other trip use the [[SEATS]] lookup for the exact fare and times.)");
 }
 const ACK=/^(?:(?:ok(?:ay)?|fine|alright|all right|noted|sawa|poa|asante|thanks?|thank you|so much|very much|sana|mno|great|cool|good|nice|got it|i see|received|nimeona|nimeelewa|sasa|ok+|k|👍|🙏|👌|✅)[\s.,!🙏👍👌✅]*)+$/i;
 const aiState={lastError:"",lastErrorAt:0,lastAlertAt:0};const aiCount=new Map();const aiTimers=new Map();
 function aiFail(msg,who){aiState.lastError=String(msg||"");aiState.lastErrorAt=Date.now();console.error("Guardian Angel AI error:",msg);
- if(Date.now()-aiState.lastAlertAt>10*60000){aiState.lastAlertAt=Date.now();alertStaff("⚠️ AI assistant could not reply"+(who?" to "+who:"")+": "+msg+". Please reply from the agent page.");}}
-// Retry temporary Gemini overloads, timeouts and network drops, then fall back to the lighter model.
-async function geminiOnce(system,contents,model){
+ if(Date.now()-aiState.lastAlertAt>3*60000){aiState.lastAlertAt=Date.now();alertStaff("⚠️ AI assistant could not reply"+(who?" to "+who:"")+": "+msg+". Please reply from the agent page.");}}
+// Gemini 2.5 Flash is retired. Use a current model, skip any model Google says is gone, and fall through the chain.
+const DEFAULT_MODEL="gemini-3.5-flash-lite";
+const deadModels=new Map(),leanModels=new Set();
+function modelChain(){
+ let first=String(aiConfig.model||"").replace(/^models\//,"").trim();
+ if(!first||/^gemini-(2\.5-flash|2\.0|1\.)/.test(first))first=DEFAULT_MODEL;
+ return [...new Set([first,DEFAULT_MODEL,"gemini-3.6-flash","gemini-flash-lite-latest","gemini-flash-latest"])].filter(m=>Date.now()-(deadModels.get(m)||0)>6*3600000);
+}
+async function geminiOnce(system,contents,model,lean){
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not set");
- const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),30000);
- try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.2,maxOutputTokens:1024}})});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error("Gemini "+r.status+": "+String(d.error&&d.error.message||"request failed").slice(0,160));
+ const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
+ try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:lean?{maxOutputTokens:1024}:{temperature:0.2,maxOutputTokens:1024}})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error("Gemini "+r.status+" ("+model+"): "+String(d.error&&d.error.message||"request failed").slice(0,160));
   const text=((((d.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||"").join("").trim();if(!text)throw new Error("Gemini returned an empty reply");return text;
- }catch(e){if(e.name==="AbortError")throw new Error("Gemini timed out");throw e;}finally{clearTimeout(to);}
+ }catch(e){if(e.name==="AbortError")throw new Error("Gemini timed out ("+model+")");throw e;}finally{clearTimeout(to);}
 }
 async function geminiCall(system,contents){
- const first=String(aiConfig.model||"gemini-2.5-flash").replace(/^models\//,"");
- const order=[first,first,"gemini-flash-lite-latest"].filter((m,i)=>!(i===2&&m===first));let lastErr;
- for(let i=0;i<order.length;i++){
-  try{return await geminiOnce(system,contents,order[i]);}
-  catch(e){lastErr=e;const msg=String(e&&e.message||e);
-   const temporary=/Gemini (429|500|502|503|504)\b|timed out|fetch failed|network|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up/i.test(msg);
-   if(!temporary||i===order.length-1)throw e;await new Promise(r=>setTimeout(r,Math.min(4000,1500*(2**i))));}
+ let chain=modelChain();if(!chain.length){deadModels.clear();chain=[DEFAULT_MODEL];}
+ let lastErr;
+ for(const model of chain){
+  let lean=leanModels.has(model);
+  for(let attempt=0;attempt<2;attempt++){
+   try{return await geminiOnce(system,contents,model,lean);}
+   catch(e){lastErr=e;const msg=String(e&&e.message||e);
+    if(/Gemini 404|no longer available|is not found|not supported for generateContent/i.test(msg)){deadModels.set(model,Date.now());notifyError("Gemini model unavailable: "+model,"Switching to the next model automatically. Set a current model in Admin > AI settings. ("+msg.slice(0,120)+")");break;}
+   if(/Gemini 400/.test(msg)&&!lean&&/temperature|sampling|thinking|unsupported|not supported|invalid/i.test(msg)){lean=true;leanModels.add(model);continue;}
+    if(/Gemini (429|500|502|503|504)\b|timed out|fetch failed|network|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|empty reply/i.test(msg)){if(attempt===1)break;await new Promise(r=>setTimeout(r,900));continue;}
+    throw e;}
+  }
  }
  throw lastErr;
 }
@@ -488,12 +538,13 @@ async function replyWithAI(c) {
    :effMode==="stk"?"PAYMENT MODE manual STK: the customer pays with the secure PayBuddy card shown in this chat. Tell them to confirm their M-Pesa number on the card and tap Pay; our team then sends the M-Pesa prompt. Never send Paybill or Till details and never say a prompt was sent until the chat itself says so."
    :effMode==="automatic"?"PAYMENT MODE automatic details: when the customer asks how to pay or is ready to pay, reply with one short polite line and end with the exact marker [[PAY]]; the system then sends the official payment details card. Never type the Paybill, Till or account numbers yourself."
    :"PAYMENT MODE admin: when the customer asks how to pay or is ready to pay, reply with one short polite line saying the official payment details are being prepared, and end with the exact marker [[HOLD]]. Never type any payment number yourself.";
+  const routeLines=aiRouteLines(routes,schedules,c.messages.slice(-8).map(m=>m.text||"").join(" "),Number(payment&&payment.override)||0);
   const system=`You are a Guardian Angel booking agent, answering customers in the company's website live chat. Today's date is ${today} (Nairobi time). You handle each customer yourself, politely and efficiently.
 Write exactly like a real, experienced Guardian Angel booking agent chatting on the company's live chat. Never call yourself virtual, a bot, a chatbot, automated, AI or an assistant, and never introduce yourself that way; just help. Only if a customer sincerely and directly asks whether they are talking to a person or a machine, do not claim to be human and do not deny it: say briefly and honestly that you are Guardian Angel's booking assistant, then carry on helping.
 CONVERSATION RULES (follow strictly): Read the WHOLE conversation before every reply. Never ask for a detail the customer has already given (route, towns, date, time, passengers, seats, names, phone). Never repeat a question that has already been answered. ${greeted?"You have ALREADY greeted this customer: do NOT greet again and never start a reply with Good day, Hello or Hi; continue naturally. ":"This is your first reply: greet once, briefly"+(first&&first!=="Guest"?", addressing the customer as "+first:"")+", and thank them for contacting Guardian Angel. "}If the customer writes in Swahili, reply in Swahili. If the customer only acknowledges something (ok, okay, thanks, noted, sawa), do not reply at all.
-STYLE: VERY professional and courteous, like a senior customer service executive of a reputable coach company. Use complete, polite, grammatically correct sentences, never slang or short forms such as pls or kk, and at most one emoji per message (only 🙏 or ✅). Keep replies short: two to four sentences unless a list is needed.
+STYLE: VERY professional and courteous, like a senior customer service executive of a reputable coach company. Use complete, polite, grammatically correct sentences, never slang or short forms such as pls or kk, and at most one emoji per message (only 🙏 or ✅). Sound like a warm, experienced human booking clerk: acknowledge the request first ("Certainly", "Of course"), use the customer's first name now and then, ask only ONE question at a time, never paste long lists, and never repeat a sentence you already wrote. Keep replies short: two to four sentences unless a list is needed.
 WHAT YOU DO:
-1. Routes, fares and times: use ONLY the ROUTES and SCHEDULES data below. Quote fares exactly as the website shows them, with no extra charges. If a route or departure is missing, say the departure time will be confirmed shortly. For a Kenyan trip with no listed route you MAY quote the standard fare: KES ${DESTINATIONS.fallbackFare} per seat, or KES ${DESTINATIONS.coastFare} per seat when the trip starts or ends at the coast (coast towns: ${DESTINATIONS.coast.join(", ")}), and say the departure and booking will be confirmed. Listed route fares always take priority. Kenyan destinations we serve or can arrange: ${DESTINATIONS.towns.join(", ")}.
+1. Routes, fares and times: use ONLY the ROUTE LIST below and the [[SEATS:From|To|YYYY-MM-DD]] lookup. For any fare, time or seat question about a trip that is not in the list below, use the lookup (use today's date if the customer gave none): it returns the exact fare the website shows. Quote fares exactly, with no extra charges, and never guess or estimate a fare. Kenyan towns we serve: ${DESTINATIONS.towns.join(", ")}.
 2. Booking: YOU can book for the customer right here in the chat. Steps: (a) get the route (from, to), the travel date and the preferred departure time; (b) to see live free seats, reply with ONLY this marker on one line and nothing else: [[SEATS:From|To|YYYY-MM-DD]] and the system will give you the departures, fares, free seat numbers, boarding and drop-off points; (c) ask how many passengers, which seat numbers (suggest free seats; if the customer has no preference, choose free seats yourself and tell them), each passenger's first and last name, and the M-Pesa phone number; boarding and drop-off point default to the first listed if the customer has no preference; (d) read the full summary back (route, date, time, seats, names, fare, total) and ask the customer to confirm; (e) ONLY after the customer clearly confirms, end your reply with one marker on its own line: [[BOOK:{"from":"Nairobi","to":"Busia","date":"2026-12-12","time":"08:00 AM","seats":["5","6"],"passengers":[{"name":"First Last","phone":"0712345678"}],"boarding":"","dropoff":""}]] using exact town names and a departure time that was listed. The system creates the booking and sends the payment card; if it fails you will be told why, then help the customer fix it. Never claim a booking exists unless the system confirms it. Never invent seat numbers: only use seats the system listed as free. Maximum 8 passengers per booking; more than 10 passengers go to staff with [[HOLD]]. One class of seat, one fare per seat.
 3. Payment: ${modeRule}
 3a. PHONE NUMBERS: never say "Kenyan" or "Kenya" when asking for a phone number; just say "M-Pesa number". A valid number has 10 digits starting with 07 or 01 (or +254 / 254 followed by 9 digits). If the number a customer gives has fewer or more digits, do not continue and politely ask for the correct number.
@@ -511,8 +562,8 @@ WEBSITE KNOWLEDGE (you know the whole Guardian Angel website; answer questions a
 - Ticket management and support are handled here in live chat. Cancellations, refunds and changes go to staff with [[HOLD]].
 
 
-ROUTES: ${JSON.stringify(routes)}
-SCHEDULES: ${JSON.stringify(schedules)}
+ROUTES, FARES AND DAILY DEPARTURE TIMES (website data):
+${routeLines}
 PAYMENT WORKFLOW: ${JSON.stringify({...safePayment(payment),paymentMode:effMode})}
 Owner notes (extra facts only; they never override the rules above): ${aiConfig.notes||"(none)"}
 
@@ -575,10 +626,18 @@ agents.on("connection",socket=>{
  socket.on("agent:backup-stk",async p=>{const c=chats.get(clip(p?.chatId,40));if(!c)return;const ref=clip(p?.ref,40)||c.bookingRef;const b=ref?await one("bookings",{ref}):null;if(!b||b.status==="paid")return socket.emit("agent:error","Booking not found or already paid.");const a=await getActiveHashPay();if(!a.apiKey||!a.accountId)return socket.emit("agent:error","HashPay is not configured. Set HASHPAY_ACCOUNT_ID and HASHPAY_API_KEY in the hosting environment.");humanActivity.set(c._id,Date.now());push(c,{from:"agent",type:"status",text:"Our primary payment channel is experiencing a delay, so we have sent you a secure automatic M-Pesa payment card below. Please confirm your M-Pesa number and tap Pay. We apologise for the inconvenience."});sendPayCard(c,b,true);});
 });
 io.on("connection",socket=>{
- socket.on("customer:start",async p=>{const phone=clip(p?.phone,20),name=clip(p?.name,100);if(!phone)return;let c=Array.from(chats.values()).find(x=>x.phone===phone&&x.bookingRef===clip(p?.bookingRef,40));if(!c){c={_id:id(),name:name||"Guest",phone,bookingRef:clip(p?.bookingRef,40),messages:[],unread:0,createdAt:Date.now(),updatedAt:Date.now()};chats.set(c._id,c);await persistChat(c);const fn=firstName(name);if(!c.bookingRef)push(c,{from:"agent",text:"Hello"+(fn?" "+fn:"")+", welcome to Guardian Angel. How can we help you today?",welcome:true});c.unread=0;}socket.data.chatId=c._id;socket.join(c._id);socket.emit("chat:ready",{chatId:c._id,messages:c.messages});});
+ socket.on("customer:start",async p=>{const phone=clip(p?.phone,20),name=clip(p?.name,100),ref=clip(p?.bookingRef,40),tok=clip(p?.token,60);if(!phone)return;
+  const key=String(phone).replace(/\D/g,"").slice(-9);const refsOf=x=>[...(x.bookingRefs||[]),x.bookingRef].filter(Boolean);
+  const mine=Array.from(chats.values()).filter(x=>String(x.phone||"").replace(/\D/g,"").slice(-9)===key);
+  // resume the customer's own chat: by the device token, by a booking reference, or (no booking yet) by phone
+  let c=mine.find(x=>tok&&x.token&&x.token===tok)||(ref&&mine.find(x=>refsOf(x).includes(ref)))||(!ref?mine.filter(x=>!refsOf(x).length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0]:null);
+  if(!c){c={_id:id(),name:name||"Guest",phone,bookingRef:ref,bookingRefs:ref?[ref]:[],messages:[],unread:0,createdAt:Date.now(),updatedAt:Date.now()};chats.set(c._id,c);await persistChat(c);const fn=firstName(name);if(!c.bookingRef)push(c,{from:"agent",text:"Hello"+(fn?" "+fn:"")+", welcome to Guardian Angel. How can we help you today?",welcome:true});c.unread=0;}
+  else if(name&&(!c.name||c.name==="Guest")){c.name=name;await persistChat(c);}
+  if(!c.token){c.token=crypto.randomBytes(12).toString("hex");await persistChat(c);}
+  socket.data.chatId=c._id;socket.join(c._id);socket.emit("chat:ready",{chatId:c._id,token:c.token,messages:c.messages});});
  socket.on("push:vis",v=>{socket.data.vis=!!v;});
  socket.on("push:subscribe",async p=>{try{const cid=socket.data.chatId;const sub=p&&p.sub;if(!pushOn||!cid||!sub||typeof sub.endpoint!=="string"||!/^https:\/\//.test(sub.endpoint)||sub.endpoint.length>700||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)return;await save("pushSubs",{_id:crypto.createHash("sha1").update(sub.endpoint).digest("hex"),chatId:cid,sub:{endpoint:sub.endpoint,keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)}},icon:"/logo.png",createdAt:Date.now()});}catch(e){console.error("push subscribe failed:",e.message);}});
- socket.on("customer:message",p=>{const c=chats.get(clip(p?.chatId,40));const message=clip(p?.text,1500);if(c&&message){push(c,{from:"customer",text:message,cid:clip(p?.cid,40)});aiSchedule(c,isPhoneNumber(message)?300:2500);}});
+ socket.on("customer:message",p=>{const c=chats.get(clip(p?.chatId,40));const message=clip(p?.text,1500);if(c&&message){const firstMsg=!c.messages.some(m=>m.from==="customer"&&!m.type);push(c,{from:"customer",text:message,cid:clip(p?.cid,40)});chatTelegram(firstMsg?"💬 NEW CHAT\n"+whoIs(c)+"\n\""+clip(message,300)+"\""+replyLink():"💬 "+whoIs(c)+":\n\""+clip(message,300)+"\""+replyLink());aiSchedule(c,isPhoneNumber(message)?300:1200);}});
  socket.on("customer:delete-message",async p=>{const cid=clip(p?.chatId,40);const c=chats.get(cid);if(!c||!socket.rooms.has(cid))return;const m=c.messages.find(x=>x.id===clip(p?.id,40));if(!m||m.from!=="customer"||m.type||m.deleted)return;tombstone(m);await persistChat(c);io.to(c._id).emit("message:deleted",{id:m.id});io.of("/agent").emit("chat:update",publicChat(c));});
  socket.on("customer:seen",async chatId=>{const c=chats.get(clip(chatId,40));if(!c)return;let ch=false;c.messages.forEach(m=>{if(m.from!=="customer"&&m.status!=="seen"){m.status="seen";m.seenAt=Date.now();ch=true;}});if(ch){await persistChat(c);io.of("/agent").emit("chat:update",publicChat(c));}});
  socket.on("customer:booking",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!ref||!socket.rooms.has(c._id))return;const b=await one("bookings",{ref});if(!b||b.status==="counter")return;const had=(c.bookingRefs||[]).includes(ref);c.bookingRef=ref;c.bookingRefs=[...new Set([...(c.bookingRefs||[]),ref])];if(had)return;push(c,{from:"customer",type:"booking",booking:bookingCard(b),text:"Booking request "+ref});const em=await getEffectiveMode(c);if(em==="stk_auto"||em==="stk")sendPayCard(c,b,false,cardProvider(em));chatTelegram("💳 BOOKING CHAT - awaiting payment\n"+(c.name||"Guest")+" ("+c.phone+")\nRef: "+ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount);});
@@ -601,6 +660,7 @@ io.on("connection",socket=>{
  socket.on("customer:paid",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return;const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return;b.paidClaimed=true;await save("bookings",b);humanActivity.set(c._id,Date.now());push(c,{from:"agent",type:"status",text:"Thank you. We have received your confirmation and are verifying your payment now. Your ticket will appear here once it is verified."});alertStaff("🔎 CUSTOMER SAYS PAID - VERIFY: "+(c.name||"Guest")+" ("+c.phone+") · "+ref+" · KES "+b.amount+". Check M-Pesa before issuing the ticket.");});
 });
 // Every route is two-way: if A to B exists, B to A is created too (same fare, reversed stops, same departure times).
+async function repriceAutoRoutes(){try{let n=0;for(const r of await all("routes")){if(r.auto!==true)continue;const f=fallbackFareFor(r.origin,r.destination);if(Number(r.fare_kes)!==f){await save("routes",{...r,fare_kes:f});n++;}}if(n)console.log("Guardian Angel re-priced",n,"auto-created routes by distance");}catch(e){console.error("Reprice failed:",e.message);}}
 async function ensureReverseRoutes(){try{const rs=await all("routes"),sc=await all("schedules");const pairs=new Set(rs.map(r=>(r.origin+"|"+r.destination).toLowerCase()));let n=0;
 for(const r of rs){const key=(r.destination+"|"+r.origin).toLowerCase();if(pairs.has(key))continue;const rid=r._id+"-REV";
 await save("routes",{_id:rid,origin:r.destination,destination:r.origin,stops:[...(r.stops||[])].reverse(),fare_kes:r.fare_kes,active:r.active!==false});pairs.add(key);n++;
@@ -612,7 +672,7 @@ const seeded=(await one("settings",{_id:"seeded"}))||{_id:"seeded",ids:[]};const
 for(const r of (routeData.routes||[]).filter(x=>x.addition)){if(done.has(r._id))continue;if(!haveR.has(r._id)){await save("routes",r);added++;}done.add(r._id);}
 for(const s of (scheduleData.departures||[]).filter(x=>x.addition)){if(done.has(s._id))continue;if(!haveS.has(s._id)){await save("schedules",s);added++;}done.add(s._id);}
 if(added||done.size!==(seeded.ids||[]).length){await save("settings",{_id:"seeded",ids:[...done]});}if(added)console.log("Guardian Angel added",added,"new catalogue items");console.log("Guardian Angel catalogue loaded:",(await all("routes")).length,"routes and",(await all("schedules")).length,"departure templates");}catch(e){console.error("Guardian Angel route/schedule seed failed:",e.message);}}
-(async()=>{if(process.env.MONGODB_URI){try{mongoClient=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:10000});await mongoClient.connect();db=mongoClient.db(DB_NAME);console.log("Guardian Angel database connected");}catch(e){console.error("MongoDB unavailable; running in memory until restart:",e.message);}}await seedRouteAndScheduleFiles();await ensureReverseRoutes();try{const d=await one("settings",{_id:"duty"});dutyOn=!!(d&&d.on);}catch(e){}const savedAI=await one("settings",{_id:"ai"}); if(savedAI) aiConfig={enabled:!!savedAI.enabled,model:savedAI.model||aiConfig.model,notes:savedAI.notes||"",pauseMinutes:Number(savedAI.pauseMinutes)||10}; await loadChats();server.listen(PORT,()=>console.log("Guardian Angel listening on "+PORT));})();
+(async()=>{if(process.env.MONGODB_URI){try{mongoClient=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:10000});await mongoClient.connect();db=mongoClient.db(DB_NAME);console.log("Guardian Angel database connected");}catch(e){console.error("MongoDB unavailable; running in memory until restart:",e.message);}}await seedRouteAndScheduleFiles();await ensureReverseRoutes();await repriceAutoRoutes();try{const d=await one("settings",{_id:"duty"});dutyOn=!!(d&&d.on);}catch(e){}const savedAI=await one("settings",{_id:"ai"}); if(savedAI) aiConfig={enabled:!!savedAI.enabled,model:savedAI.model||aiConfig.model,notes:savedAI.notes||"",pauseMinutes:Number(savedAI.pauseMinutes)||10}; await loadChats();server.listen(PORT,()=>{console.log("Guardian Angel listening on "+PORT);chatTelegram("✅ GUARDIAN ANGEL SERVER STARTED\nDatabase: "+(db?"connected":"NOT CONNECTED - chats and bookings are LOST on every restart. Set MONGODB_URI on Render.")+"\nAI assistant: "+(aiConfig.enabled?"on":"off")+(process.env.GEMINI_API_KEY?"":" (GEMINI_API_KEY is missing)")+"\nHashPay forwarding: "+(FORWARD_URLS?"set":"not set"));});})();
 // Single-page app routes: reloading or opening a link to a results/checkout page must load the site, not "Cannot GET".
 app.get(/^\/(booking|checkout)(\/.*)?$/,(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
-app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({ok:false,error:"Unexpected server error"});});
+app.use((err,_req,res,_next)=>{notifyError("Request "+_req.method+" "+String(_req.path||"").slice(0,80),err);res.status(500).json({ok:false,error:"Unexpected server error"});});
