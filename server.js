@@ -165,7 +165,7 @@ app.post("/api/contact", async (req, res) => {
 
 let db = null;
 let mongoClient = null;
-const memory = { contacts: [], settings: [], routes: [], schedules: [], bookings: [], chats: [], hashpayTx: [], pushSubs: [] };
+const memory = { contacts: [], settings: [], routes: [], schedules: [], bookings: [], chats: [], hashpayTx: [], pushSubs: [], blocked: [] };
 let aiConfig = { enabled: false, model: "gemini-3.5-flash-lite", notes: "" };
 const col = (name) => db ? db.collection(name) : null;
 const _cache = {};
@@ -188,6 +188,12 @@ async function remove(name,id) { delete _cache[name]; const c=col(name); if(c) r
 function admin(req,res,next) { if(!ADMIN_PASSWORD) return res.status(503).json({error:"Admin password is not configured. Set AGENT_PASSWORD in the hosting environment."}); if(req.get("x-admin-password")!==ADMIN_PASSWORD) return res.status(401).json({error:"Wrong password"}); next(); }
 const clip=(v,n=300)=>String(v??"").trim().slice(0,n);
 const id=()=>crypto.randomBytes(12).toString("hex");
+// ---- Blocklist: a customer is identified by the last 9 digits of their phone and/or a device id ----
+const phoneKey=v=>String(v||"").replace(/\D/g,"").slice(-9);
+const blockedSet={phones:new Set(),devices:new Set()};
+async function loadBlocked(){try{const l=await all("blocked");blockedSet.phones=new Set(l.filter(x=>x.phone).map(x=>x.phone));blockedSet.devices=new Set(l.filter(x=>x.device).map(x=>x.device));}catch(e){console.error("Blocked load:",e.message);}}
+const isBlocked=(phone,device)=>{const k=phoneKey(phone);return (k.length===9&&blockedSet.phones.has(k))||(!!device&&blockedSet.devices.has(String(device)));};
+
 const safePayment=s=>({type:s?.type||"paybill",number:s?.number||"",account:s?.account||"",accountName:s?.accountName||"Guardian Angel",paymentMode:s?.paymentMode||"admin",override:Number(s?.override)||0,showAccountName:s?.showAccountName!==false,showPaymentNotice:s?.showPaymentNotice!==false});
 app.get("/api/booking-config", async (req,res)=>{const routes=await all("routes");res.json({configured:routes.length>0, destinations:{towns:DESTINATIONS.towns,coast:DESTINATIONS.coast||[],fallbackFare:DESTINATIONS.fallbackFare,coastFare:DESTINATIONS.coastFare}, routes, schedules:req.query.light?[]:await all("schedules")});});
 app.get("/api/destinations",(req,res)=>{const from=clip(req.query.from,80),to=clip(req.query.to,80);res.json({...DESTINATIONS,fare:from&&to?fallbackFareFor(from,to):undefined});});
@@ -229,6 +235,7 @@ async function createBookingCore(p){
  if(!route||!schedule||!route.active||!schedule.active)return {status:400,error:"That route or departure is not available."};
  const passengers=Array.isArray(p.passengers)?p.passengers.slice(0,8).map(x=>({name:clip(x.name,100),phone:clip(x.phone,20)})):[];
  if(!passengers.length||passengers.some(x=>!x.name||!x.phone))return {status:400,error:"Passenger names and phone numbers are required."};
+ if(passengers.some(x=>isBlocked(x.phone,""))||isBlocked(p.phone||p.contactPhone||"",p.deviceId))return {status:403,error:"Online booking is not available for this number. Please contact Guardian Angel support."};
  const presold=presoldSeats(schedule._id,schedule.capacity);const booked=(await all("bookings")).filter(b=>b.scheduleId===schedule._id&&b.status!=="cancelled").reduce((n,b)=>n+(b.seats||[]).filter(x=>!presold.includes(x)).length,0)+presold.length;
  const seats=Array.isArray(p.seats)?[...new Set(p.seats.map(x=>clip(x,5)))]:[];
  const sellable=sellableSeats(schedule._id,schedule.capacity); if(seats.some(x=>!sellable.includes(x)))return {status:409,error:"Selected seats are not available. Refresh the seat map."};
@@ -263,7 +270,7 @@ app.get("/api/booking/:ref",async(req,res)=>{const b=await one("bookings",{ref:c
 
 // Persistent customer/agent chat. Customer messages never expose admin credentials.
 const chats=new Map();
-async function loadChats(){try{const list=await all("chats");list.forEach(c=>chats.set(c._id,c));}catch(e){console.error("Chat load:",e.message);}}
+async function loadChats(){try{const list=await all("chats");list.forEach(c=>chats.set(c._id,c));}catch(e){console.error("Chat load:",e.message);}await loadBlocked();}
 async function persistChat(c){try{await save("chats",c);}catch(e){console.error("Chat save:",e.message);}}
 function push(c,msg){msg.id=id();msg.at=Date.now();msg.status="delivered";c.messages.push(msg);c.updatedAt=msg.at;if(msg.from==="customer")c.unread=(c.unread||0)+1;persistChat(c);io.to(c._id).emit("message",msg);io.of("/agent").emit("chat:update",publicChat(c));notifyCustomer(c,msg);}
 function tombstone(m){const keep={id:m.id,from:m.from,at:m.at,status:m.status};Object.keys(m).forEach(k=>delete m[k]);Object.assign(m,keep,{type:"deleted",deleted:true,text:"This message was deleted"});}
@@ -619,6 +626,9 @@ agents.on("connection",socket=>{
  const sameCust=c=>{const k=String(c.phone||"").replace(/\D/g,"").slice(-9);return k.length<9?[c]:Array.from(chats.values()).filter(x=>String(x.phone||"").replace(/\D/g,"").slice(-9)===k);};
  socket.on("agent:clear-customer",async chatId=>{const c0=chats.get(clip(chatId,40));if(!c0)return;for(const c of sameCust(c0)){c.messages=[];c.unread=0;c.updatedAt=Date.now();await persistChat(c);io.to(c._id).emit("chat:cleared");agents.emit("chat:update",publicChat(c));}});
  socket.on("agent:delete-customer",async chatId=>{const c0=chats.get(clip(chatId,40));if(!c0)return;for(const c of sameCust(c0)){chats.delete(c._id);try{await remove("chats",c._id);}catch(e){console.error("Customer delete:",e.message);}io.to(c._id).emit("chat:deleted");agents.emit("chat:removed",c._id);}});
+ socket.on("agent:block-customer",async p=>{const c0=chats.get(clip(p?.chatId,40));if(!c0)return;const k=phoneKey(c0.phone);const devs=new Set(sameCust(c0).map(x=>x.device).filter(Boolean));const docs=[];if(k.length===9)docs.push({_id:"p"+k,phone:k,name:c0.name||"",createdAt:Date.now()});devs.forEach(d=>docs.push({_id:"d"+d,device:d,name:c0.name||"",createdAt:Date.now()}));for(const d of docs){await save("blocked",d);}await loadBlocked();for(const c of sameCust(c0)){chats.delete(c._id);try{await remove("chats",c._id);}catch(e){console.error("Block delete:",e.message);}io.to(c._id).emit("chat:blocked");agents.emit("chat:removed",c._id);}agents.emit("blocked:list",await all("blocked"));});
+ socket.on("agent:unblock",async bid=>{await remove("blocked",clip(bid,80));await loadBlocked();agents.emit("blocked:list",await all("blocked"));});
+ socket.on("agent:blocked-list",async()=>{socket.emit("blocked:list",await all("blocked"));});
  socket.on("agent:reply",p=>{const c=chats.get(p?.chatId);const msg=clip(p?.text,2000);if(c&&msg){humanActivity.set(c._id,Date.now());push(c,{from:"agent",text:msg});}});
  socket.on("agent:stk-initiated",async p=>{const c=chats.get(p?.chatId);if(!c||!c.bookingRef)return;humanActivity.set(c._id,Date.now());
   const b=await one("bookings",{ref:c.bookingRef});const mr=b&&b.manualReq;
@@ -629,22 +639,27 @@ agents.on("connection",socket=>{
  socket.on("agent:backup-stk",async p=>{const c=chats.get(clip(p?.chatId,40));if(!c)return;const ref=clip(p?.ref,40)||c.bookingRef;const b=ref?await one("bookings",{ref}):null;if(!b||b.status==="paid")return socket.emit("agent:error","Booking not found or already paid.");const a=await getActiveHashPay();if(!a.apiKey||!a.accountId)return socket.emit("agent:error","HashPay is not configured. Set HASHPAY_ACCOUNT_ID and HASHPAY_API_KEY in the hosting environment.");humanActivity.set(c._id,Date.now());push(c,{from:"agent",type:"status",text:"Our primary payment channel is experiencing a delay, so we have sent you a secure automatic M-Pesa payment card below. Please confirm your M-Pesa number and tap Pay. We apologise for the inconvenience."});sendPayCard(c,b,true);});
 });
 io.on("connection",socket=>{
- socket.on("customer:start",async p=>{const phone=clip(p?.phone,20),name=clip(p?.name,100),ref=clip(p?.bookingRef,40),tok=clip(p?.token,60);if(!phone)return;
+ socket.on("customer:start",async p=>{const phone=clip(p?.phone,20),name=clip(p?.name,100),ref=clip(p?.bookingRef,40),tok=clip(p?.token,60),dev=clip(p?.device,60);if(!phone)return;
+  if(isBlocked(phone,dev)){socket.data.blocked=true;return socket.emit("chat:blocked");}
+  socket.data.device=dev;
   const key=String(phone).replace(/\D/g,"").slice(-9);const refsOf=x=>[...(x.bookingRefs||[]),x.bookingRef].filter(Boolean);
   const mine=Array.from(chats.values()).filter(x=>String(x.phone||"").replace(/\D/g,"").slice(-9)===key);
   // resume the customer's own chat: by the device token, by a booking reference, or (no booking yet) by phone
   let c=mine.find(x=>tok&&x.token&&x.token===tok)||(ref&&mine.find(x=>refsOf(x).includes(ref)))||(!ref?mine.filter(x=>!refsOf(x).length).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0]:null);
-  if(!c){c={_id:id(),name:name||"Guest",phone,bookingRef:ref,bookingRefs:ref?[ref]:[],messages:[],unread:0,createdAt:Date.now(),updatedAt:Date.now()};chats.set(c._id,c);await persistChat(c);const fn=firstName(name);if(!c.bookingRef)push(c,{from:"agent",text:"Hello"+(fn?" "+fn:"")+", welcome to Guardian Angel. How can we help you today?",welcome:true});c.unread=0;}
+  // This browser still holds a token for a chat that was deleted: tell it to wipe its saved data instead of re-creating the chat and old booking card.
+  if(!c&&tok){return socket.emit("chat:deleted");}
+  if(!c){c={_id:id(),device:dev,name:name||"Guest",phone,bookingRef:ref,bookingRefs:ref?[ref]:[],messages:[],unread:0,createdAt:Date.now(),updatedAt:Date.now()};chats.set(c._id,c);await persistChat(c);const fn=firstName(name);if(!c.bookingRef)push(c,{from:"agent",text:"Hello"+(fn?" "+fn:"")+", welcome to Guardian Angel. How can we help you today?",welcome:true});c.unread=0;}
   else if(name&&(!c.name||c.name==="Guest")){c.name=name;await persistChat(c);}
+  if(dev&&!c.device){c.device=dev;await persistChat(c);}
   if(!c.token){c.token=crypto.randomBytes(12).toString("hex");await persistChat(c);}
   socket.data.chatId=c._id;socket.join(c._id);socket.emit("chat:ready",{chatId:c._id,token:c.token,messages:c.messages});});
  socket.on("push:vis",v=>{socket.data.vis=!!v;});
  socket.on("push:subscribe",async p=>{try{const cid=socket.data.chatId;const sub=p&&p.sub;if(!pushOn||!cid||!sub||typeof sub.endpoint!=="string"||!/^https:\/\//.test(sub.endpoint)||sub.endpoint.length>700||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)return;await save("pushSubs",{_id:crypto.createHash("sha1").update(sub.endpoint).digest("hex"),chatId:cid,sub:{endpoint:sub.endpoint,keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)}},icon:"/logo.png",createdAt:Date.now()});}catch(e){console.error("push subscribe failed:",e.message);}});
- socket.on("customer:message",p=>{const c=chats.get(clip(p?.chatId,40));const message=clip(p?.text,1500);if(c&&message){const firstMsg=!c.messages.some(m=>m.from==="customer"&&!m.type);push(c,{from:"customer",text:message,cid:clip(p?.cid,40)});chatTelegram(firstMsg?"💬 NEW CHAT\n"+whoIs(c)+"\n\""+clip(message,300)+"\""+replyLink():"💬 "+whoIs(c)+":\n\""+clip(message,300)+"\""+replyLink());aiSchedule(c,isPhoneNumber(message)?300:1200);}});
+ socket.on("customer:message",p=>{const c=chats.get(clip(p?.chatId,40));if(c&&isBlocked(c.phone,c.device))return socket.emit("chat:blocked");const message=clip(p?.text,1500);if(c&&message){const firstMsg=!c.messages.some(m=>m.from==="customer"&&!m.type);push(c,{from:"customer",text:message,cid:clip(p?.cid,40)});chatTelegram(firstMsg?"💬 NEW CHAT\n"+whoIs(c)+"\n\""+clip(message,300)+"\""+replyLink():"💬 "+whoIs(c)+":\n\""+clip(message,300)+"\""+replyLink());aiSchedule(c,isPhoneNumber(message)?300:1200);}});
  socket.on("customer:delete-message",async p=>{const cid=clip(p?.chatId,40);const c=chats.get(cid);if(!c||!socket.rooms.has(cid))return;const m=c.messages.find(x=>x.id===clip(p?.id,40));if(!m||m.from!=="customer"||m.type||m.deleted)return;tombstone(m);await persistChat(c);io.to(c._id).emit("message:deleted",{id:m.id});io.of("/agent").emit("chat:update",publicChat(c));});
  socket.on("customer:seen",async chatId=>{const c=chats.get(clip(chatId,40));if(!c)return;let ch=false;c.messages.forEach(m=>{if(m.from!=="customer"&&m.status!=="seen"){m.status="seen";m.seenAt=Date.now();ch=true;}});if(ch){await persistChat(c);io.of("/agent").emit("chat:update",publicChat(c));}});
- socket.on("customer:booking",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!ref||!socket.rooms.has(c._id))return;const b=await one("bookings",{ref});if(!b||b.status==="counter")return;const had=(c.messages||[]).some(m=>m.type==="booking"&&m.booking&&m.booking.ref===ref);c.bookingRef=ref;c.bookingRefs=[...new Set([...(c.bookingRefs||[]),ref])];if(had)return;push(c,{from:"customer",type:"booking",booking:bookingCard(b),text:"Booking request "+ref});const em=await getEffectiveMode(c);if(em==="stk_auto"||em==="stk")sendPayCard(c,b,false,cardProvider(em));chatTelegram("💳 BOOKING CHAT - awaiting payment\n"+(c.name||"Guest")+" ("+c.phone+")\nRef: "+ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount);});
- socket.on("hashpay:request",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40),phone=clip(p?.phone,24);const reply=(ok,message,manual)=>socket.emit("hashpay:result",{ref,success:ok,message,manual:!!manual});if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return reply(false,"Your chat session expired. Please refresh the page and try again.");const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return reply(false,"This booking is not currently available for payment.");const card=[...c.messages].reverse().find(m=>m.type==="hashpay"&&m.ref===ref&&!m.hidden&&!m.deleted);if(!card)return reply(false,"The payment card is no longer available.");if(!toMsisdn(phone))return reply(false,"Enter a valid M-Pesa number, for example 0712345678.");
+ socket.on("customer:booking",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!ref||!socket.rooms.has(c._id))return;if(isBlocked(c.phone,c.device))return socket.emit("chat:blocked");const b=await one("bookings",{ref});if(!b||b.status==="counter")return;const had=(c.messages||[]).some(m=>m.type==="booking"&&m.booking&&m.booking.ref===ref);c.bookingRef=ref;c.bookingRefs=[...new Set([...(c.bookingRefs||[]),ref])];if(had)return;push(c,{from:"customer",type:"booking",booking:bookingCard(b),text:"Booking request "+ref});const em=await getEffectiveMode(c);if(em==="stk_auto"||em==="stk")sendPayCard(c,b,false,cardProvider(em));chatTelegram("💳 BOOKING CHAT - awaiting payment\n"+(c.name||"Guest")+" ("+c.phone+")\nRef: "+ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount);});
+ socket.on("hashpay:request",async p=>{const c=chats.get(clip(p?.chatId,40));if(c&&isBlocked(c.phone,c.device))return socket.emit("chat:blocked");const ref=clip(p?.ref,40),phone=clip(p?.phone,24);const reply=(ok,message,manual)=>socket.emit("hashpay:result",{ref,success:ok,message,manual:!!manual});if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return reply(false,"Your chat session expired. Please refresh the page and try again.");const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return reply(false,"This booking is not currently available for payment.");const card=[...c.messages].reverse().find(m=>m.type==="hashpay"&&m.ref===ref&&!m.hidden&&!m.deleted);if(!card)return reply(false,"The payment card is no longer available.");if(!toMsisdn(phone))return reply(false,"Enter a valid M-Pesa number, for example 0712345678.");
   const effMode=await getEffectiveMode(c);const provider=card.provider||cardProvider(effMode);
   if(provider!=="paybuddy"&&effMode!=="stk_auto"&&!card.backup)return reply(false,"Automatic STK Push is not currently enabled.");
   b.payPhone=localPhone(phone);
