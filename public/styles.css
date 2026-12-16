@@ -496,3 +496,7 @@ body:has(.sheet-back){overflow:hidden}
 .paycard .hp-err.k-cancelled{border-color:#e2e8f0;border-left-color:#64748b;background:#f8fafc;color:#334155}
 .paycard .hp-pay.go{animation:hp-pulse 1.3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.paycard .hp-pay.go{animation:none}}
+
+/* compact card (matches Mash Poa) */
+.paycard .hp-secure{margin:12px 0 0;text-align:center;font-size:11px;line-height:1.45;color:#64748b}
+.paycard .hp-wait{margin-top:10px}.paycard .hp-w-top{padding:16px 12px 12px}.paycard .hp-w-ico{width:52px;height:52px;margin-bottom:8px}.paycard .hp-w-h{font-size:18px}.paycard .hp-w-pill{margin-top:12px;padding:9px 10px}.paycard .hp-w-ft{padding:9px 10px}

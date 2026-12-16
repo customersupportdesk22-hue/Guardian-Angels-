@@ -207,8 +207,7 @@
         clearTimeout(el._pt);
         if (pend) el._pt = setTimeout(() => paint(el, m), Math.max(500, 150000 - (Date.now() - pendAt) + 300));
         const amt = Number(m.amount || 0).toLocaleString("en-KE");
-        const sms = "After successful payment, your booking ticket will be sent by SMS to " + (m.phone ? esc(m.phone) : "the M-Pesa number entered above") + ".";
-        // ONE error slot on the card: the newest error replaces the previous one
+                // ONE error slot on the card: the newest error replaces the previous one
         const err = paid || pend ? null : (m.payError || (expired ? { title: "Payment not confirmed yet", text: "We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise tap Pay to try again." } : null));
         const errHtml = err ? '<div class="hp-err k-' + esc(err.kind || "failed") + '" role="alert"><b>' + esc(err.title || "Your M-Pesa payment was not completed") + '</b>' + esc(err.text || "") + " Need help? Type a message below.</div>" : "";
         const waitHtml = '<div class="hp-wait" role="status"><div class="hp-w-top"><div class="hp-w-ico"><span class="hp-w-ring"></span><span class="hp-w-circ"><i class="hp-w-ph"></i></span></div>' +
@@ -226,8 +225,7 @@
           (m.trip ? '<div class="hp-trip">' + esc(m.trip) + '</div>' : "") +
           '<div class="hp-amt">KES ' + amt + '</div>' +
           (waiting ? waitHtml : formHtml) +
-          '<div class="hp-secure">Payments are processed securely by ' + pname + '. Check your M-Pesa balance first, and never share your PIN with anyone.</div>' +
-          '<div class="hp-sms"><strong>BOOKING TICKET SENT BY SMS</strong><span class="hp-smstx">' + sms + '</span></div></div>';
+          '<div class="hp-secure">🔒 Secure payment via ' + pname + ' · Ticket sent by SMS after payment</div></div>';
       } else if (m.type === "status") {
         const PA = {
           "insufficient": ["💰", "Insufficient funds"],
