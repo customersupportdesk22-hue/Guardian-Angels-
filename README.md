@@ -8,7 +8,7 @@ Online coach booking for Guardian Angel (Nairobi - Busia and more). Search a rou
 - Departures every day at 06:30 AM, 08:00 AM, 10:00 AM, 07:30 PM, 08:30 PM, 09:30 PM and 10:00 PM, 49 seats each. Edit routes, fares and times in `/admin.html`.
 - Seat map: 12 rows of 2 + 2 seats, a fifth seat (49) at the back, Door and Driver marked. Booked seats show as taken; free seats always show as free.
 - Boarding points in Nairobi: Railways Godowns (Haile Selassie Avenue) and River Road opp. Barclays Bank (View Plaza). Change them in `TOWN_POINTS` in `server.js`.
-- Payments: HashBack automatic STK (4 HashPay accounts), PayBuddy manual STK, Paybill/Till details, on-duty / off-duty switch, Telegram alerts, AI booking assistant (Gemini), customer live chat and agent console.
+- Payments: HashBack automatic STK (4 HashPay accounts), GiftedPay and LipaWin automatic STK (set GIFTEDPAY_API_KEY, or LIPAWIN_API_KEY and LIPAWIN_BUSINESS_ID; the M-Pesa account number on the prompt is set in Admin Settings), PayBuddy manual STK, Paybill/Till details, on-duty / off-duty switch, Telegram alerts, AI booking assistant (Gemini), customer live chat and agent console.
 - Contact details in the footer (`public/index.html`) come from the details you shared. Check and edit them.
 
 ## Hosting configuration

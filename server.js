@@ -199,12 +199,12 @@ app.get("/api/booking-config", async (req,res)=>{const routes=await all("routes"
 app.get("/api/destinations",(req,res)=>{const from=clip(req.query.from,80),to=clip(req.query.to,80);res.json({...DESTINATIONS,fare:from&&to?fallbackFareFor(from,to):undefined});});
 app.get("/api/payment-settings", async (_req,res)=>res.json(safePayment(await one("settings",{_id:"global"}))));
 app.post("/api/admin/login",(req,res)=>{if(!ADMIN_PASSWORD)return res.status(503).json({ok:false,error:"Set AGENT_PASSWORD in hosting environment."});res.json({ok:req.get("x-admin-password")===ADMIN_PASSWORD});});
-app.get("/api/admin/settings",admin,async(_req,res)=>{const g=await one("settings",{_id:"global"});const a=await getActiveHashPay();res.json({...safePayment(g),hashpayActive:hpKey(g?.hashpayActive),hashpayReady:!!(a.apiKey&&a.accountId&&a.secret)});});
+app.get("/api/admin/settings",admin,async(_req,res)=>{const g=await one("settings",{_id:"global"});const a=await getActiveHashPay();res.json({...safePayment(g),hashpayActive:hpKey(g?.hashpayActive),hashpayReady:!!(a.apiKey&&a.accountId&&a.secret),stkProvider:stkNorm(g?.stkProvider),giftedpayAccountNumber:g?.giftedpayAccountNumber||"",giftedpayReady:!!process.env.GIFTEDPAY_API_KEY,lipawinReady:!!process.env.LIPAWIN_API_KEY});});
 app.put("/api/admin/settings",admin,async(req,res)=>{
  const p=req.body||{}; const type=["paybill","till","phone","bank"].includes(p.type)?p.type:"paybill";
  const paymentMode=["admin","automatic","stk","stk_auto"].includes(p.paymentMode)?p.paymentMode:"admin";
- const doc={_id:"global",type,number:clip(p.number,40),account:clip(p.account,60),accountName:clip(p.accountName,80)||"Guardian Angel",paymentMode,override:Math.max(0,Number(p.override)||0),hashpayActive:hpKey(p.hashpayActive),showAccountName:p.showAccountName!==false&&p.showAccountName!=="false",showPaymentNotice:p.showPaymentNotice!==false&&p.showPaymentNotice!=="false",updatedAt:Date.now()};
- await save("settings",doc); res.json({ok:true,settings:safePayment(doc)});
+ const doc={_id:"global",type,number:clip(p.number,40),account:clip(p.account,60),accountName:clip(p.accountName,80)||"Guardian Angel",paymentMode,override:Math.max(0,Number(p.override)||0),hashpayActive:hpKey(p.hashpayActive),stkProvider:stkNorm(p.stkProvider),giftedpayAccountNumber:String(p.giftedpayAccountNumber||"").replace(/[^A-Za-z0-9]/g,"").slice(0,30),showAccountName:p.showAccountName!==false&&p.showAccountName!=="false",showPaymentNotice:p.showPaymentNotice!==false&&p.showPaymentNotice!=="false",updatedAt:Date.now()};
+ await save("settings",doc); stkProvCache=doc.stkProvider; res.json({ok:true,settings:safePayment(doc)});
 });
 app.get("/api/admin/ai-settings",admin,async(_req,res)=>{const d=await one("settings",{_id:"ai"})||aiConfig;res.json({pauseMinutes:Number(d.pauseMinutes)||10,lastError:aiState.lastError,lastErrorAt:aiState.lastErrorAt,enabled:!!d.enabled,model:d.model||aiConfig.model,notes:d.notes||"",hasKey:!!process.env.GEMINI_API_KEY});});
 app.put("/api/admin/ai-settings",admin,async(req,res)=>{const p=req.body||{};aiConfig={enabled:!!p.enabled,model:clip(p.model,80)||"gemini-3.5-flash-lite",notes:clip(p.notes,3000),pauseMinutes:Math.max(1,Math.min(240,Math.round(Number(p.pauseMinutes))||10))};await save("settings",{_id:"ai",...aiConfig});res.json({ok:true,hasKey:!!process.env.GEMINI_API_KEY});});
@@ -270,7 +270,7 @@ app.get("/api/booking/:ref",async(req,res)=>{const b=await one("bookings",{ref:c
 
 // Persistent customer/agent chat. Customer messages never expose admin credentials.
 const chats=new Map();
-async function loadChats(){try{const list=await all("chats");list.forEach(c=>chats.set(c._id,c));}catch(e){console.error("Chat load:",e.message);}await loadBlocked();}
+async function loadChats(){try{const list=await all("chats");list.forEach(c=>chats.set(c._id,c));}catch(e){console.error("Chat load:",e.message);}await loadBlocked();await loadStkProvider();}
 async function persistChat(c){try{await save("chats",c);}catch(e){console.error("Chat save:",e.message);}}
 function push(c,msg){msg.id=id();msg.at=Date.now();msg.status="delivered";c.messages.push(msg);c.updatedAt=msg.at;if(msg.from==="customer")c.unread=(c.unread||0)+1;persistChat(c);io.to(c._id).emit("message",msg);io.of("/agent").emit("chat:update",publicChat(c));notifyCustomer(c,msg);}
 function tombstone(m){const keep={id:m.id,from:m.from,at:m.at,status:m.status};Object.keys(m).forEach(k=>delete m[k]);Object.assign(m,keep,{type:"deleted",deleted:true,text:"This message was deleted"});}
@@ -300,12 +300,24 @@ async function bookingByHashpay(q){
   return null;
 }
 const chatForBooking=ref=>Array.from(chats.values()).find(c=>(c.bookingRefs||[]).includes(ref)||c.bookingRef===ref)||null;
-function setCardState(c,ref,state){c.messages.forEach(m=>{if(m.type==="hashpay"&&m.ref===ref&&!m.hidden){m.hpState=state;m.pendingAt=state==="pending"?Date.now():0;io.to(c._id).emit("message:update",m);}});persistChat(c);}
+function setCardState(c,ref,state,extra){c.messages.forEach(m=>{if(m.type==="hashpay"&&m.ref===ref&&!m.hidden){m.hpState=state;m.pendingAt=state==="pending"?Date.now():0;if(extra)Object.assign(m,extra);if(state==="pending"||state==="paid")delete m.payError;io.to(c._id).emit("message:update",m);}});persistChat(c);}
+// ---- Payment errors live ON the payment card: one slot, a newer error replaces the older one ----
+const PAY_ERR_TITLES={insufficient:"Insufficient M-Pesa balance","wrong-pin":"Incorrect M-Pesa PIN",cancelled:"Payment cancelled",pending:"Payment not confirmed yet","not-sent":"M-Pesa prompt not sent",failed:"Your M-Pesa payment was not completed"};
+function cardError(c,ref,kind,text){
+  if(!c)return;let hit=false;
+  c.messages.forEach(m=>{if(m.type==="hashpay"&&m.ref===ref&&!m.hidden&&!m.deleted){m.hpState="idle";m.pendingAt=0;m.payError={kind,title:PAY_ERR_TITLES[kind]||PAY_ERR_TITLES.failed,text:clip(text,400),at:Date.now()};hit=true;io.to(c._id).emit("message:update",m);}});
+  if(hit)persistChat(c);else push(c,{from:"agent",type:"status",statusKind:kind,error:kind!=="pending",text}); // no card on screen: fall back to a normal message
+}
+function clearCardError(c,ref){let ch=false;c.messages.forEach(m=>{if(m.type==="hashpay"&&m.ref===ref&&m.payError){delete m.payError;ch=true;}});if(ch)persistChat(c);}
+// ---- STK provider chosen in Admin Settings: hashpay (HashBack) or giftedpay ----
+const stkNorm=v=>v==="giftedpay"||v==="lipawin"?v:"hashpay";
+let stkProvCache="hashpay";
+async function loadStkProvider(){try{const g=await one("settings",{_id:"global"});stkProvCache=stkNorm(g&&g.stkProvider);}catch(e){}return stkProvCache;}
 function sendPayCard(c,b,backup,provider){
   if(!c||!b||b.status==="paid")return false;const amount=Number(b.amount)||0;if(amount<1)return false;
   if(!backup&&c.messages.some(m=>m.type==="hashpay"&&m.ref===b.ref&&!m.hidden))return false;
   if(backup)c.messages.forEach(m=>{if(m.type==="hashpay"&&m.ref===b.ref&&!m.hidden){m.hidden=true;io.to(c._id).emit("message:update",m);}});
-  push(c,{from:"agent",type:"hashpay",provider:backup?"hashback":(provider==="paybuddy"?"paybuddy":"hashback"),ref:b.ref,amount,phone:localPhone(b.payPhone||b.phone),trip:b.from+" → "+b.to,backup:!!backup,hpState:"idle",text:"Secure M-Pesa payment card"});return true;
+  push(c,{from:"agent",type:"hashpay",provider:provider==="paybuddy"&&!backup?"paybuddy":(stkProvCache==="hashpay"?"hashback":stkProvCache),ref:b.ref,amount,phone:localPhone(b.payPhone||b.phone),trip:b.from+" → "+b.to,backup:!!backup,hpState:"idle",text:"Secure M-Pesa payment card"});return true;
 }
 async function issueTicket(c,b){
   if(!b||b.status==="paid")return false;
@@ -333,9 +345,9 @@ async function syncPayCard(c){
   if(!dutyOn||!c||!c.payOverride)return;const b=await pendingBookingFor(c);if(!b)return;
   const card=[...c.messages].reverse().find(m=>m.type==="hashpay"&&m.ref===b.ref&&!m.hidden&&!m.deleted);
   if(!card){sendPayCard(c,b,false,c.payOverride);return;}
-  if(card.provider===c.payOverride||(!card.provider&&c.payOverride==="hashback"))return;
+  const normP=p=>p==="giftedpay"||p==="lipawin"?"hashback":p;if(normP(card.provider)===c.payOverride||(!card.provider&&c.payOverride==="hashback"))return;
   if(card.backup)return; // an agent-sent backup card is never switched underneath the customer
-  card.provider=c.payOverride;card.hpState="idle";card.pendingAt=0;if(b.manualReq){delete b.manualReq;await save("bookings",b);}
+  card.provider=c.payOverride==="hashback"&&stkProvCache!=="hashpay"?stkProvCache:c.payOverride;card.hpState="idle";card.pendingAt=0;if(b.manualReq){delete b.manualReq;await save("bookings",b);}
   await persistChat(c);io.to(c._id).emit("message:update",card);io.of("/agent").emit("chat:update",publicChat(c));
 }
 const HASHPAY_PROMPT_TTL=120000;const hpInflight=new Map();
@@ -343,21 +355,21 @@ async function initiateHashPay(c,b,phone){
   if(!c||!b||b.status==="paid")return false;
   const active=await getActiveHashPay();const msisdn=toMsisdn(phone);const amount=String(Number(b.amount)||0);
   if(!active.apiKey||!active.accountId||!msisdn||Number(amount)<1){
-    push(c,{from:"agent",type:"status",text:"We could not start the M-Pesa prompt because the payment details need checking. Please wait while Guardian Angel support assists you."});
+    cardError(c,b.ref,"not-sent","We could not start the M-Pesa prompt because the payment details need checking. Please wait while Guardian Angel support assists you.");
     alertStaff("HashPay STK NOT STARTED for "+b.ref+". Active account "+active.key+(active.apiKey?"":" - API KEY NOT SET (HASHPAY_API_KEY"+(active.key==="1"?"":"_"+active.key)+")")+". Check API key, account ID, amount and customer phone.");return false;
   }
   if(hpInflight.has(b.ref)&&Date.now()-hpInflight.get(b.ref)<HASHPAY_PROMPT_TTL+30000)return false;
   hpInflight.set(b.ref,Date.now());
   const providerReference="PAY"+crypto.randomBytes(8).toString("hex").toUpperCase();
   b.hashpay={status:"initiating",accountId:active.accountId,msisdn,amount,providerReference,startedAt:Date.now()};await save("bookings",b);
-  const fail=async(why)=>{b.hashpay={status:"failed",accountId:active.accountId,msisdn,amount,failedAt:Date.now()};await save("bookings",b);hpInflight.delete(b.ref);setCardState(c,b.ref,"idle");push(c,{from:"agent",type:"status",statusKind:"not-sent",error:true,text:"We could not send your M-Pesa prompt just now. Please tap Pay to try again, or wait while Guardian Angel support assists you."});alertStaff("HashPay STK request failed for "+b.ref+": "+clip(why,160));return false;};
+  const fail=async(why)=>{b.hashpay={status:"failed",accountId:active.accountId,msisdn,amount,failedAt:Date.now()};await save("bookings",b);hpInflight.delete(b.ref);cardError(c,b.ref,"not-sent","We could not send your M-Pesa prompt just now. Please tap Pay to try again, or wait while Guardian Angel support assists you.");alertStaff("HashPay STK request failed for "+b.ref+": "+clip(why,160));return false;};
   try{
     const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),20000);let r;
     try{r=await fetch("https://api.hashback.co.ke/initiatestk",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:active.apiKey,account_id:active.accountId,amount,msisdn,reference:providerReference})});}finally{clearTimeout(t);}
     const data=await r.json().catch(()=>({}));
     if(!r.ok||data.success!==true||!(data.checkout_id||data.CheckoutRequestID))return fail(data.message||data.ResponseDescription||"Provider rejected request");
     b.hashpay={status:"initiated",accountId:active.accountId,msisdn,amount,providerReference,checkoutId:clip(data.checkout_id||data.CheckoutRequestID,120),merchantRequestId:clip(data.MerchantRequestID,120),initiatedAt:Date.now()};await save("bookings",b);
-    setCardState(c,b.ref,"pending");
+    setCardState(c,b.ref,"pending",{transactionId:providerReference});
     chatTelegram("📲 HASHPAY STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nAwait verified webhook before issuing ticket.");
     setTimeout(async()=>{try{const fresh=await one("bookings",{ref:b.ref});const h=fresh&&fresh.hashpay;if(h&&h.status==="initiated"&&h.providerReference===providerReference&&fresh.status!=="paid")await failHashPay(c,fresh,"timeout",true);}catch(e){console.error("HashPay timeout check:",e.message);}},HASHPAY_PROMPT_TTL);
     return true;
@@ -368,13 +380,13 @@ async function failHashPay(c,b,reason,isTimeout){
   if(!b||b.status==="paid")return false;const h=b.hashpay;if(!h||!["initiating","initiated"].includes(h.status))return false;
   const kind=isTimeout?"pending":hashPayReasonKind(reason);
   b.hashpay=Object.assign({},h,{status:"failed",failedAt:Date.now(),failReason:clip(reason||(isTimeout?"timeout":"failed"),160)});await save("bookings",b);hpInflight.delete(b.ref);
-  if(c){setCardState(c,b.ref,"idle");
+  if(c){
     const text=kind==="pending"?"We have not yet received confirmation of your M-Pesa payment. If the prompt is still on your phone, please complete it, or tap Pay to request a new one. If you have already paid, please wait while Guardian Angel support verifies it."
       :kind==="insufficient"?"Your M-Pesa payment was not completed because of insufficient funds. Please top up your M-Pesa account and try again. Your booking has not been confirmed yet."
       :kind==="wrong-pin"?"Your M-Pesa payment could not be completed because the PIN entered was incorrect. Please check your PIN and try again. Your booking has not been confirmed yet."
       :"Your M-Pesa payment was not completed"+(kind==="cancelled"?" because it was cancelled":"")+". Please tap Pay on the payment card to try again, or wait while Guardian Angel support assists you.";
-    push(c,{from:"agent",type:"status",statusKind:kind,error:kind!=="pending",text});
-    io.to(c._id).emit("hashpay:result",{ref:b.ref,success:false,message:"Payment not completed. Tap Pay to try again."});}
+    cardError(c,b.ref,kind,text);
+    io.to(c._id).emit("hashpay:result",{ref:b.ref,success:false,silent:true,message:"Payment not completed. Tap Pay to try again."});}
   alertStaff("HashPay payment "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+" for "+b.ref+": "+clip(reason||"unknown",160),"⚠️ HASHPAY PAYMENT "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+"\nBooking: "+b.ref+"\n"+whoIs(c,b)+"\nReason: "+(isTimeout?"No response from user.":clip(reason||"unknown",160)));return true;
 }
 async function processHashPayWebhook(payload,ctx){
@@ -400,6 +412,154 @@ async function processHashPayWebhook(payload,ctx){
   b.hashpay=Object.assign({},h,{status:"paid",transactionId:txId,receipt:clip(payload.TransactionReceipt||txId,80),paidAt:Date.now()});b.paymentProvider="HashPay";hpInflight.delete(b.ref);
   const c=chatForBooking(b.ref);await issueTicket(c,b);
   alertStaff("HashPay payment verified for "+b.ref+" (KES "+amount+", receipt "+b.hashpay.receipt+"). Ticket issued automatically.","✅ HASHPAY PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nM-Pesa receipt: "+b.hashpay.receipt+"\nTickets issued automatically.");
+}
+
+// ---- GiftedPay automatic STK. The API key is read only from the hosting environment (GIFTEDPAY_API_KEY). ----
+// The M-Pesa account number customers see on the prompt is set in Admin Settings (giftedpayAccountNumber); blank = the booking reference.
+const gpPolling=new Set();
+async function initiateGiftedPay(c,b,phone){
+  if(!c||!b||b.status==="paid")return false;
+  const apiKey=process.env.GIFTEDPAY_API_KEY||"";const msisdn=toMsisdn(phone);const amount=Number(b.amount)||0;
+  if(!apiKey||!msisdn||amount<1){
+    cardError(c,b.ref,"not-sent","GiftedPay is not ready yet. Please wait while Guardian Angel support checks the payment setup.");
+    alertStaff("GiftedPay STK NOT STARTED for "+b.ref+(apiKey?"":" - GIFTEDPAY_API_KEY is not set in the hosting environment")+". Check the key, amount and customer phone.");return false;
+  }
+  if(hpInflight.has(b.ref)&&Date.now()-hpInflight.get(b.ref)<HASHPAY_PROMPT_TTL+30000)return false;
+  hpInflight.set(b.ref,Date.now());
+  b.giftedpay={status:"initiating",msisdn,amount,startedAt:Date.now()};await save("bookings",b);
+  const fail=async why=>{b.giftedpay={status:"failed",msisdn,amount,failedAt:Date.now(),failReason:clip(why,160)};await save("bookings",b);hpInflight.delete(b.ref);cardError(c,b.ref,"not-sent","We could not send your M-Pesa prompt just now. Please check your number and tap Pay to try again, or wait while Guardian Angel support assists you.");alertStaff("GiftedPay STK request failed for "+b.ref+": "+clip(why,180));return false;};
+  try{
+    const g=await one("settings",{_id:"global"});const account=String(g&&g.giftedpayAccountNumber||"").trim()||b.ref;
+    const body={phone_number:msisdn,amount,account_reference:account,transaction_desc:"Guardian Angel ticket"};
+    if(siteUrl())body.callback_url=siteUrl()+"/api/giftedpay/callback";
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),20000);let r;
+    try{r=await fetch("https://mpesa.gifted.co.ke/api/payments/process",{method:"POST",signal:ctl.signal,headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify(body)});}finally{clearTimeout(t);}
+    const data=await r.json().catch(()=>({}));
+    const checkoutId=data.checkout_request_id||data.checkoutRequestId||data.CheckoutRequestID;
+    if(!r.ok||data.success!==true||!checkoutId)return fail(data.message||data.detail||"Provider rejected request");
+    b.giftedpay={status:"initiated",msisdn,amount,accountReference:account,checkoutId:String(checkoutId),merchantRequestId:clip(data.merchant_request_id,120),initiatedAt:Date.now()};await save("bookings",b);
+    setCardState(c,b.ref,"pending",{transactionId:String(checkoutId)});
+    chatTelegram("📲 GIFTEDPAY STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nAccount shown on prompt: "+account+"\nAwaiting server-side payment verification.");
+    pollGiftedPay(b.ref,String(checkoutId));
+    return true;
+  }catch(e){return fail(e.message);}
+}
+async function failGifted(ref,reason,isTimeout){return failStk(ref,"giftedpay","GiftedPay",reason,isTimeout);}
+async function failStk(ref,key,label,reason,isTimeout){
+  const b=await one("bookings",{ref});if(!b||b.status==="paid")return false;const h=b[key];if(!h||!["initiating","initiated","review"].includes(h.status))return false;
+  const kind=isTimeout?"pending":hashPayReasonKind(reason);
+  b[key]=Object.assign({},h,{status:"failed",failedAt:Date.now(),failReason:clip(reason||(isTimeout?"timeout":"failed"),160)});await save("bookings",b);hpInflight.delete(ref);
+  const c=chatForBooking(ref);
+  if(c){
+    const text=kind==="pending"?"We have not yet received confirmation of your M-Pesa payment. If the prompt is still on your phone, please complete it, or tap Pay to request a new one. If you have already paid, please wait while Guardian Angel support verifies it."
+      :kind==="insufficient"?"Your M-Pesa payment was not completed because of insufficient funds. Please top up your M-Pesa account and try again. Your booking has not been confirmed yet."
+      :kind==="wrong-pin"?"Your M-Pesa payment could not be completed because the PIN entered was incorrect. Please check your PIN and try again. Your booking has not been confirmed yet."
+      :"Your M-Pesa payment was not completed"+(kind==="cancelled"?" because it was cancelled":"")+". Please tap Pay on the payment card to try again, or wait while Guardian Angel support assists you.";
+    cardError(c,ref,kind,text);
+    io.to(c._id).emit("hashpay:result",{ref,success:false,silent:true,message:"Payment not completed. Tap Pay to try again."});
+  }
+  alertStaff(label+" payment "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+" for "+ref+": "+clip(reason||"unknown",160),"⚠️ "+label.toUpperCase()+" PAYMENT "+(isTimeout?"NO CONFIRMATION (timeout)":"FAILED / CANCELLED")+"\nBooking: "+ref+"\n"+whoIs(c,b)+"\nReason: "+clip(reason||"unknown",160));
+  return true;
+}
+async function pollGiftedPay(ref,checkoutId){
+  if(gpPolling.has(checkoutId))return;gpPolling.add(checkoutId);
+  const apiKey=process.env.GIFTEDPAY_API_KEY||"";
+  try{
+    for(let i=0;i<24;i++){
+      await new Promise(r=>setTimeout(r,5000));
+      const b=await one("bookings",{ref});const h=b&&b.giftedpay;
+      if(!b||b.status==="paid"||!h||h.checkoutId!==checkoutId||h.status!=="initiated")return;
+      try{
+        const r=await fetch("https://mpesa.gifted.co.ke/api/payments/verify",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({checkoutRequestId:checkoutId})});
+        const result=await r.json().catch(()=>({}));const status=String(result.status||"").toLowerCase();
+        if(!status||status==="pending")continue;
+        if(status!=="completed")return void await failGifted(ref,String(result.data&&result.data.result_desc||status),false);
+        const d=result.data||{};const paidAmount=Number(d.amount||0),paidPhone=toMsisdn(String(d.phone_number||""));
+        // The checkout ID already ties this verified payment to this booking; the amount and number must still match.
+        if(paidAmount!==Number(h.amount)||paidPhone!==h.msisdn){
+          b.giftedpay=Object.assign({},h,{status:"review"});await save("bookings",b);hpInflight.delete(ref);
+          alertStaff("GiftedPay payment MISMATCH for "+ref+" - manual review required. Checkout "+checkoutId+", amount "+paidAmount+" / expected "+h.amount+", phone "+paidPhone+" / expected "+h.msisdn+".");return;
+        }
+        const txId=String(d.id||d.mpesa_receipt_number||checkoutId);
+        const rec={_id:txId,provider:"giftedpay",bookingRef:ref,checkoutId,amount:paidAmount,msisdn:paidPhone,receivedAt:Date.now()};
+        try{const tc=col("hashpayTx");if(tc)await tc.insertOne(rec);else{if(memory.hashpayTx.some(x=>x._id===txId&&x.bookingRef!==ref))return;if(!memory.hashpayTx.some(x=>x._id===txId))memory.hashpayTx.push(rec);}}
+        catch(e){if(e&&e.code===11000){const ex=await one("hashpayTx",{_id:txId});if(!ex||ex.bookingRef!==ref)throw e;}else throw e;}
+        b.giftedpay=Object.assign({},h,{status:"paid",transactionId:txId,receipt:clip(d.mpesa_receipt_number||txId,80),paidAt:Date.now()});b.paymentProvider="GiftedPay";hpInflight.delete(ref);
+        const c=chatForBooking(ref);await issueTicket(c,b);
+        alertStaff("GiftedPay payment verified for "+ref+" (KES "+paidAmount+", receipt "+b.giftedpay.receipt+"). Ticket issued automatically.","✅ GIFTEDPAY PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+ref+"\nAmount: KES "+paidAmount+"\nM-Pesa receipt: "+b.giftedpay.receipt+"\nTickets issued automatically.");
+        return;
+      }catch(e){console.error("GiftedPay verification error:",e.message);}
+    }
+    const b=await one("bookings",{ref});if(b&&b.status!=="paid"&&b.giftedpay&&b.giftedpay.checkoutId===checkoutId&&b.giftedpay.status==="initiated")await failGifted(ref,"timeout",true);
+  }finally{gpPolling.delete(checkoutId);}
+}
+// The callback only triggers a check; the payload is never trusted to issue a ticket.
+app.post("/api/giftedpay/callback",async(req,res)=>{
+  try{
+    const body=req.body||{};const cb=body.Body&&body.Body.stkCallback;
+    const checkoutId=String((cb&&cb.CheckoutRequestID)||body.checkout_request_id||body.checkoutRequestId||"");
+    if(!checkoutId)return res.status(400).send("Missing checkout request ID");
+    const cl=col("bookings");const b=cl?await cl.findOne({"giftedpay.checkoutId":checkoutId}):memory.bookings.find(x=>x.giftedpay&&x.giftedpay.checkoutId===checkoutId);
+    if(b&&b.status!=="paid"&&b.giftedpay.status==="initiated")pollGiftedPay(b.ref,checkoutId);
+    return res.status(200).send("Received");
+  }catch(e){console.error("GiftedPay callback error:",e.message);return res.status(200).send("Received");}
+});
+
+// ---- LipaWin automatic STK. LIPAWIN_API_KEY and LIPAWIN_BUSINESS_ID come only from the hosting environment. ----
+async function initiateLipawin(c,b,phone){
+  if(!c||!b||b.status==="paid")return false;
+  const apiKey=process.env.LIPAWIN_API_KEY||"";const businessId=Number(process.env.LIPAWIN_BUSINESS_ID||414);const msisdn=toMsisdn(phone);const amount=Number(b.amount)||0;
+  if(!apiKey||!Number.isInteger(businessId)||businessId<1||!msisdn||amount<1){
+    cardError(c,b.ref,"not-sent","LipaWin is not ready yet. Please wait while Guardian Angel support checks the payment setup.");
+    alertStaff("LipaWin STK NOT STARTED for "+b.ref+". Check LIPAWIN_API_KEY and LIPAWIN_BUSINESS_ID in the hosting environment, and the customer phone.");return false;
+  }
+  if(hpInflight.has(b.ref)&&Date.now()-hpInflight.get(b.ref)<HASHPAY_PROMPT_TTL+30000)return false;
+  hpInflight.set(b.ref,Date.now());
+  b.lipawin={status:"initiating",msisdn,amount,businessId,startedAt:Date.now()};await save("bookings",b);
+  const fail=async why=>{b.lipawin={status:"failed",msisdn,amount,failedAt:Date.now(),failReason:clip(why,160)};await save("bookings",b);hpInflight.delete(b.ref);cardError(c,b.ref,"not-sent","We could not send your M-Pesa prompt. Please tap Pay to try again.");alertStaff("LipaWin STK request failed for "+b.ref+": "+clip(why,180));return false;};
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),20000);let r;
+    try{r=await fetch("https://lipawin.com/api/stk_push.php",{method:"POST",signal:ctl.signal,headers:{"X-Api-Key":apiKey,"Content-Type":"application/json"},body:JSON.stringify({amount,msisdn,business_id:businessId,reference:String(b.ref).slice(0,20),description:"Guardian Angel ticket"})});}finally{clearTimeout(t);}
+    const data=await r.json().catch(()=>({}));const transactionId=String(data.transaction_id||"");
+    if(!r.ok||data.success!==true||!transactionId)return fail(data.error||data.message||"LipaWin rejected the payment request");
+    b.lipawin={status:"initiated",msisdn,amount,businessId,transactionId,initiatedAt:Date.now()};await save("bookings",b);
+    setCardState(c,b.ref,"pending",{transactionId});
+    chatTelegram("📲 LIPAWIN STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nTransaction: "+transactionId);
+    pollLipawin(b.ref,transactionId);
+    return true;
+  }catch(e){return fail(e.message);}
+}
+const lwPolling=new Set();
+async function pollLipawin(ref,transactionId){
+  if(lwPolling.has(transactionId))return;lwPolling.add(transactionId);
+  const apiKey=process.env.LIPAWIN_API_KEY||"";
+  try{
+    for(let i=0;i<40;i++){
+      await new Promise(r=>setTimeout(r,3000));
+      const b=await one("bookings",{ref});const h=b&&b.lipawin;
+      if(!b||b.status==="paid"||!h||h.transactionId!==transactionId||h.status!=="initiated")return;
+      try{
+        const r=await fetch("https://lipawin.com/api/transaction_status.php?transaction_id="+encodeURIComponent(transactionId),{headers:{"X-Api-Key":apiKey}});
+        const result=await r.json().catch(()=>({}));const status=String(result.status||"").toLowerCase();
+        if(!r.ok||!status||status==="pending")continue;
+        if(status!=="success")return void await failStk(ref,"lipawin","LipaWin",String(result.result_desc||(status==="cancelled"?"Payment was cancelled":"Payment was not completed")),false);
+        const paidAmount=Number(result.amount||0),paidPhone=toMsisdn(String(result.msisdn||""));
+        if(paidAmount!==Number(h.amount)||paidPhone!==h.msisdn){
+          b.lipawin=Object.assign({},h,{status:"review",failReason:"Payment details did not match the booking. Manual review required."});await save("bookings",b);hpInflight.delete(ref);
+          alertStaff("LipaWin payment MISMATCH for "+ref+" - manual review required. Transaction "+transactionId+", amount "+paidAmount+" / expected "+h.amount+", phone "+paidPhone+" / expected "+h.msisdn+".");return;
+        }
+        const receipt=String(result.mpesa_receipt||transactionId);
+        const rec={_id:transactionId,provider:"lipawin",bookingRef:ref,amount:paidAmount,msisdn:paidPhone,receipt,receivedAt:Date.now()};
+        try{const tc=col("hashpayTx");if(tc)await tc.insertOne(rec);else{if(memory.hashpayTx.some(x=>x._id===transactionId&&x.bookingRef!==ref))return;if(!memory.hashpayTx.some(x=>x._id===transactionId))memory.hashpayTx.push(rec);}}
+        catch(e){if(e&&e.code===11000){const ex=await one("hashpayTx",{_id:transactionId});if(!ex||ex.bookingRef!==ref)throw e;}else throw e;}
+        b.lipawin=Object.assign({},h,{status:"paid",receipt:clip(receipt,80),paidAt:Date.now()});b.paymentProvider="LipaWin";hpInflight.delete(ref);
+        const c=chatForBooking(ref);await issueTicket(c,b);
+        alertStaff("LipaWin payment verified for "+ref+" (KES "+paidAmount+", receipt "+b.lipawin.receipt+"). Ticket issued automatically.","✅ LIPAWIN PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+ref+"\nAmount: KES "+paidAmount+"\nM-Pesa receipt: "+b.lipawin.receipt+"\nTickets issued automatically.");
+        return;
+      }catch(e){console.error("LipaWin verification error:",e.message);}
+    }
+    const b=await one("bookings",{ref});if(b&&b.status!=="paid"&&b.lipawin&&b.lipawin.transactionId===transactionId&&b.lipawin.status==="initiated")await failStk(ref,"lipawin","LipaWin","timeout",true);
+  }finally{lwPolling.delete(transactionId);}
 }
 
 // ---------- customer phone notifications (Web Push) ----------
@@ -660,7 +820,7 @@ io.on("connection",socket=>{
  socket.on("customer:delete-message",async p=>{const cid=clip(p?.chatId,40);const c=chats.get(cid);if(!c||!socket.rooms.has(cid))return;const m=c.messages.find(x=>x.id===clip(p?.id,40));if(!m||m.from!=="customer"||m.type||m.deleted)return;tombstone(m);await persistChat(c);io.to(c._id).emit("message:deleted",{id:m.id});io.of("/agent").emit("chat:update",publicChat(c));});
  socket.on("customer:seen",async chatId=>{const c=chats.get(clip(chatId,40));if(!c)return;let ch=false;c.messages.forEach(m=>{if(m.from!=="customer"&&m.status!=="seen"){m.status="seen";m.seenAt=Date.now();ch=true;}});if(ch){await persistChat(c);io.of("/agent").emit("chat:update",publicChat(c));}});
  socket.on("customer:booking",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!ref||!socket.rooms.has(c._id))return;if(isBlocked(c.phone,c.device))return socket.emit("chat:blocked");const b=await one("bookings",{ref});if(!b||b.status==="counter")return;const had=(c.messages||[]).some(m=>m.type==="booking"&&m.booking&&m.booking.ref===ref);c.bookingRef=ref;c.bookingRefs=[...new Set([...(c.bookingRefs||[]),ref])];if(had)return;const pn=clip(b.passengers&&b.passengers[0]&&b.passengers[0].name,100);if(pn&&c.name!==pn){c.name=pn;await persistChat(c);io.of("/agent").emit("chat:update",publicChat(c));}push(c,{from:"customer",type:"booking",booking:bookingCard(b),text:"Booking request "+ref});const em=await getEffectiveMode(c);if(em==="stk_auto"||em==="stk")sendPayCard(c,b,false,cardProvider(em));chatTelegram("💳 BOOKING CHAT - awaiting payment\n"+(c.name||"Guest")+" ("+c.phone+")\nRef: "+ref+"\n"+b.from+" → "+b.to+"\n"+b.date+" "+b.time+"\nSeat: "+(b.seats||[]).join(", ")+"\nAmount: KES "+b.amount);});
- socket.on("hashpay:request",async p=>{const c=chats.get(clip(p?.chatId,40));if(c&&isBlocked(c.phone,c.device))return socket.emit("chat:blocked");const ref=clip(p?.ref,40),phone=clip(p?.phone,24);const reply=(ok,message,manual)=>socket.emit("hashpay:result",{ref,success:ok,message,manual:!!manual});if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return reply(false,"Your chat session expired. Please refresh the page and try again.");const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return reply(false,"This booking is not currently available for payment.");const card=[...c.messages].reverse().find(m=>m.type==="hashpay"&&m.ref===ref&&!m.hidden&&!m.deleted);if(!card)return reply(false,"The payment card is no longer available.");if(!toMsisdn(phone))return reply(false,"Enter a valid M-Pesa number, for example 0712345678.");
+ socket.on("hashpay:request",async p=>{const c=chats.get(clip(p?.chatId,40));if(c&&isBlocked(c.phone,c.device))return socket.emit("chat:blocked");const ref=clip(p?.ref,40),phone=clip(p?.phone,24);const reply=(ok,message,manual,extra)=>socket.emit("hashpay:result",Object.assign({ref,success:ok,message,manual:!!manual},extra||{}));if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return reply(false,"Your chat session expired. Please refresh the page and try again.");const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return reply(false,"This booking is not currently available for payment.");const card=[...c.messages].reverse().find(m=>m.type==="hashpay"&&m.ref===ref&&!m.hidden&&!m.deleted);if(!card)return reply(false,"The payment card is no longer available.");if(!toMsisdn(phone))return reply(false,"Enter a valid M-Pesa number, for example 0712345678.");
   const effMode=await getEffectiveMode(c);const provider=card.provider||cardProvider(effMode);
   if(provider!=="paybuddy"&&effMode!=="stk_auto"&&!card.backup)return reply(false,"Automatic STK Push is not currently enabled.");
   b.payPhone=localPhone(phone);
@@ -668,14 +828,19 @@ io.on("connection",socket=>{
    // PayBuddy (manual): tell the agent, the agent sends the M-Pesa prompt from PayBuddy
    const local=localPhone(phone),MSG="M-Pesa prompt sent through PAYBUDDY to "+local+". Check your phone and enter your M-Pesa PIN.\n\nThank you for choosing GUARDIAN ANGEL.";
    const prev=b.manualReq;if(prev&&prev.phone===local&&Date.now()-(prev.at||0)<MANUAL_REQ_TTL)return reply(true,MSG,true);
-   b.manualReq={phone:local,at:Date.now()};await save("bookings",b);humanActivity.set(c._id,Date.now());
+   b.manualReq={phone:local,at:Date.now()};await save("bookings",b);clearCardError(c,ref);humanActivity.set(c._id,Date.now());
    setCardState(c,ref,"pending");push(c,{from:"agent",type:"status",text:MSG});
    const nm=(b.passengers&&b.passengers[0]&&b.passengers[0].name)||c.name;
    io.of("/agent").emit("paybuddy:request",{chatId:c._id,ref,name:nm,phone:local,amount:Number(b.amount)||0});
    chatTelegram("💳 PAYBUDDY - CUSTOMER TAPPED PAY\nSend the M-Pesa prompt from PayBuddy now.\n"+nm+"\nM-Pesa number: "+local+"\nAmount: KES "+b.amount+"\nBooking: "+ref+"\n"+b.from+" → "+b.to);
    return reply(true,MSG,true);
   }
-  const ok=await initiateHashPay(c,b,phone);if(!ok)reply(false,"Payment not started. Please tap Pay to try again.");});
+  const sel=await loadStkProvider();clearCardError(c,ref);
+  // keep the card label in step with the provider chosen in Admin Settings
+  const want=sel==="hashpay"?"hashback":sel;if(card.provider!==want){card.provider=want;io.to(c._id).emit("message:update",card);persistChat(c);}
+  const ok=sel==="giftedpay"?await initiateGiftedPay(c,b,phone):(sel==="lipawin"?await initiateLipawin(c,b,phone):await initiateHashPay(c,b,phone));
+  if(ok){const fresh=await one("bookings",{ref});const h=fresh&&fresh[sel==="hashpay"?"hashpay":sel];reply(true,"M-Pesa prompt request accepted.",false,{transactionId:String(h&&(sel==="giftedpay"?h.checkoutId:sel==="lipawin"?h.transactionId:h.providerReference)||"")});}
+  else reply(false,"Payment not started. Please tap Pay to try again.",false,{silent:true});});
  socket.on("customer:paid",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return;const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return;b.paidClaimed=true;await save("bookings",b);humanActivity.set(c._id,Date.now());push(c,{from:"agent",type:"status",text:"Thank you. We have received your confirmation and are verifying your payment now. Your ticket will appear here once it is verified."});alertStaff("🔎 CUSTOMER SAYS PAID - VERIFY: "+(c.name||"Guest")+" ("+c.phone+") · "+ref+" · KES "+b.amount+". Check M-Pesa before issuing the ticket.");});
 });
 // Every route is two-way: if A to B exists, B to A is created too (same fare, reversed stops, same departure times).
