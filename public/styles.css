@@ -467,3 +467,32 @@ body:has(.sheet-back){overflow:hidden}
 /* booking card + payment card: same width, centred, with a clean gap between them */
 .m.card-msg.bookcard,.m.paycard{align-self:center;width:min(94%,330px);max-width:330px}
 .m.card-msg.bookcard+.m.paycard,.m.paycard+.m.card-msg.bookcard{margin-top:12px}
+
+/* ---- Payment card: "Check Your Phone" panel + single error slot ---- */
+.paycard .hp-err{margin:10px 0 0;padding:10px 12px;border:1px solid #fdba74;border-left:5px solid #f59e0b;border-radius:9px;background:#fff7ed;color:#7c2d12;font-size:12px;line-height:1.5}
+.paycard .hp-err b{display:block;margin-bottom:4px;font-size:12px}
+.paycard .hp-wait{margin-top:12px;border:1px solid rgba(129,140,248,.25);border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#1b1b3a 0%,#12122a 60%,#0d0d1f 100%);color:#fff;text-align:center}
+.paycard .hp-w-top{padding:20px 14px 14px}
+.paycard .hp-w-ico{position:relative;width:60px;height:60px;margin:0 auto 12px}
+.paycard .hp-w-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #b45309;animation:hp-w-ring 2s ease-out infinite}
+.paycard .hp-w-circ{position:absolute;inset:6px;border-radius:50%;border:2.5px solid #9a4a1f;display:flex;align-items:center;justify-content:center}
+.paycard .hp-w-ph{display:block;width:12px;height:20px;border:2px solid #a5b4fc;border-radius:3px;position:relative}
+.paycard .hp-w-ph:after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:1.5px;margin-left:-2px;background:#a5b4fc;border-radius:1px}
+.paycard .hp-w-h{font-size:19px;font-weight:800;letter-spacing:-.2px}
+.paycard .hp-w-p{margin:7px 4px 0;font-size:13px;line-height:1.5;color:#9ca3af}
+.paycard .hp-w-pill{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;padding:11px 12px;border:1px solid rgba(180,83,9,.55);border-radius:10px;background:rgba(120,53,15,.28);color:#fb923c;font-size:13px;font-weight:600}
+.paycard .hp-w-spin{display:inline-block;width:14px;height:14px;flex:none;border:2.5px solid rgba(251,146,60,.28);border-top-color:#fb923c;border-radius:50%;animation:hp-w-spin .9s linear infinite}
+.paycard .hp-w-tx{margin-top:10px;padding:10px 12px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.04);text-align:left}
+.paycard .hp-w-tx small{display:block;font-size:10px;font-weight:600;letter-spacing:1px;color:#6b7280}
+.paycard .hp-w-tx code{display:block;margin-top:4px;font:600 13px "Courier New",monospace;color:#a5b4fc;word-break:break-all}
+.paycard .hp-w-ft{padding:11px 10px;border-top:1px solid rgba(255,255,255,.07);font-size:12px;color:#6b7280}
+@keyframes hp-w-spin{to{transform:rotate(360deg)}}
+@keyframes hp-w-ring{0%{transform:scale(.92);opacity:.55}100%{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.paycard .hp-w-ring,.paycard .hp-w-spin{animation:none}}
+
+/* error slot sits under the Pay button; colour follows the kind of error */
+.paycard .hp-err.k-failed,.paycard .hp-err.k-not-sent,.paycard .hp-err.k-wrong-pin{border-color:#fca5a5;border-left-color:#dc2626;background:#fef2f2;color:#7f1d1d}
+.paycard .hp-err.k-pending{border-color:#93c5fd;border-left-color:#2563eb;background:#eff6ff;color:#1e3a8a}
+.paycard .hp-err.k-cancelled{border-color:#e2e8f0;border-left-color:#64748b;background:#f8fafc;color:#334155}
+.paycard .hp-pay.go{animation:hp-pulse 1.3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.paycard .hp-pay.go{animation:none}}

@@ -199,20 +199,34 @@
           '<div class="bk-qrcap">Booking QR · ' + (paid ? "payment confirmed" : "valid once payment is confirmed") + '</div></div></div>' +
           '<div class="bk-st ' + (paid ? "ok" : "wait") + '">' + (paid ? "✅ Payment confirmed · ticket issued" : "Waiting for payment") + '</div>';
       } else if (m.type === "hashpay") {
-        const pb = m.provider === "paybuddy", pend = m.hpState === "pending" && Date.now() - (m.pendingAt || 0) < 150000, paid = m.hpState === "paid";
+        const pb = m.provider === "paybuddy", pname = pb ? "PayBuddy" : m.provider === "giftedpay" ? "GiftedPay" : m.provider === "lipawin" ? "LipaWin" : "HashBack";
+        const pendAt = m.pendingAt || 0, pend = m.hpState === "pending" && Date.now() - pendAt < 150000, paid = m.hpState === "paid";
+        const expired = m.hpState === "pending" && !pend;
+        const waiting = pend && !pb;
         el.classList.add("card-msg", "paycard");
+        clearTimeout(el._pt);
+        if (pend) el._pt = setTimeout(() => paint(el, m), Math.max(500, 150000 - (Date.now() - pendAt) + 300));
         const amt = Number(m.amount || 0).toLocaleString("en-KE");
         const sms = "After successful payment, your booking ticket will be sent by SMS to " + (m.phone ? esc(m.phone) : "the M-Pesa number entered above") + ".";
+        // ONE error slot on the card: the newest error replaces the previous one
+        const err = paid || pend ? null : (m.payError || (expired ? { title: "Payment not confirmed yet", text: "We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise tap Pay to try again." } : null));
+        const errHtml = err ? '<div class="hp-err k-' + esc(err.kind || "failed") + '" role="alert"><b>' + esc(err.title || "Your M-Pesa payment was not completed") + '</b>' + esc(err.text || "") + " Need help? Type a message below.</div>" : "";
+        const waitHtml = '<div class="hp-wait" role="status"><div class="hp-w-top"><div class="hp-w-ico"><span class="hp-w-ring"></span><span class="hp-w-circ"><i class="hp-w-ph"></i></span></div>' +
+          '<div class="hp-w-h">Check Your Phone</div><div class="hp-w-p">An M-Pesa STK push has been sent. Enter your PIN to complete the payment.</div>' +
+          '<div class="hp-w-pill"><span class="hp-w-spin"></span><span>Waiting for confirmation…</span></div>' +
+          (m.transactionId ? '<div class="hp-w-tx"><small>TRANSACTION ID</small><code>' + esc(m.transactionId) + '</code></div>' : "") +
+          '</div><div class="hp-w-ft">🔒 Secured by ' + esc(pname.toUpperCase()) + ' • M-Pesa</div></div>';
+        const formHtml = '<label class="hp-l">M-Pesa phone number</label>' +
+          '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number you will pay with, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
+          '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
+          (paid ? "✅ Payment confirmed" : pend ? "Request received. Keep your phone nearby" : '<span class="mp-badge">M-PESA</span><span class="mp-txt">Tap to Pay KES ' + amt + ' to Guardian Angel via ' + pname + '</span>') + '</button>' + errHtml;
         body = '<div class="hp-bar">GUARDIAN ANGEL · SECURE M-PESA PAYMENT</div><div class="hp-body">' +
           (m.backup ? '<div class="hp-note">We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.</div>' : "") +
           '<div class="hp-ref">BOOKING REFERENCE · ' + esc(m.ref) + '</div>' +
           (m.trip ? '<div class="hp-trip">' + esc(m.trip) + '</div>' : "") +
           '<div class="hp-amt">KES ' + amt + '</div>' +
-          '<label class="hp-l">M-Pesa phone number</label>' +
-          '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number you will pay with, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
-          '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
-          (paid ? "✅ Payment confirmed" : pend ? (pb ? "Request received. Keep your phone nearby" : "M-Pesa prompt requested. Check your phone") : '<span class="mp-badge">M-PESA</span><span class="mp-txt">Pay Now KES ' + amt + ' to Guardian Angel via ' + (pb ? "PAYBUDDY" : "HashBack") + '</span>') + '</button>' +
-          '<div class="hp-secure">Payments are processed securely by ' + (pb ? "PayBuddy" : "HashBack") + '. Check your M-Pesa balance first, and never share your PIN with anyone.</div>' +
+          (waiting ? waitHtml : formHtml) +
+          '<div class="hp-secure">Payments are processed securely by ' + pname + '. Check your M-Pesa balance first, and never share your PIN with anyone.</div>' +
           '<div class="hp-sms"><strong>BOOKING TICKET SENT BY SMS</strong><span class="hp-smstx">' + sms + '</span></div></div>';
       } else if (m.type === "status") {
         const PA = {
@@ -264,6 +278,28 @@
     }
     const toastEl = document.createElement("div"); toastEl.id = "toast"; document.body.appendChild(toastEl);
     function toast(t, bad) { toastEl.textContent = t; toastEl.classList.toggle("bad", !!bad); toastEl.classList.add("on"); clearTimeout(toastEl._h); toastEl._h = setTimeout(() => toastEl.classList.remove("on"), 4000); }
+    /* the payment card must be fully on screen when it opens or changes, so the customer never scrolls to find it */
+    function showCard(el) {
+      if (!el) return;
+      const go = () => {
+        const r = el.getBoundingClientRect(), mr = msgs.getBoundingClientRect(); let d = 0;
+        if (r.height >= mr.height - 16) d = r.top - mr.top - 8;
+        else if (r.bottom > mr.bottom - 8) d = r.bottom - mr.bottom + 8;
+        else if (r.top < mr.top + 8) d = r.top - mr.top - 8;
+        if (Math.abs(d) > 1) msgs.scrollBy({ top: d, behavior: "smooth" });
+      };
+      requestAnimationFrame(go); setTimeout(go, 160);
+    }
+    /* one error slot per payment card: setting an error replaces the previous one; empty text clears it */
+    function payErr(card, title, text, kind) {
+      if (!card) return;
+      let slot = card.querySelector(".hp-err");
+      if (!title && !text) { if (slot) slot.remove(); return; }
+      if (!slot) { slot = document.createElement("div"); slot.className = "hp-err"; slot.setAttribute("role", "alert"); const pay = card.querySelector(".hp-pay"); if (pay) pay.parentNode.insertBefore(slot, pay.nextSibling); else (card.querySelector(".hp-body") || card).appendChild(slot); }
+      slot.className = "hp-err k-" + (kind || "failed");
+      slot.innerHTML = "<b>" + esc(title || "Your M-Pesa payment was not completed") + "</b>" + esc(text || "") + " Need help? Type a message below.";
+      showCard(card);
+    }
     msgs.addEventListener("input", e => {
       const inp = e.target.closest && e.target.closest(".hp-phone"); if (!inp) return;
       const t = inp.closest(".m").querySelector(".hp-smstx");
@@ -274,10 +310,13 @@
       if (pay) {
         if (pay.disabled) return;
         const phone = pay.closest(".m").querySelector(".hp-phone").value.trim().replace(/[\s-]/g, "");
-        if (!/^(0[17]\d{8}|254[17]\d{8}|\+254[17]\d{8})$/.test(phone)) { toast("Enter a valid M-Pesa number, for example 0712345678."); return; }
-        if (!socket || !socket.connected) { toast("Not connected. Please try again."); return; }
+        const card = pay.closest(".m");
+        if (!/^(0[17]\d{8}|254[17]\d{8}|\+254[17]\d{8})$/.test(phone)) { payErr(card, "Check your M-Pesa number", "Enter a valid M-Pesa number, for example 0712345678."); return; }
+        if (!socket || !socket.connected) { payErr(card, "Connection problem", "Not connected. Please check your internet and try again."); return; }
+        payErr(card, "");
         pay.disabled = true; pay.textContent = "Requesting M-Pesa prompt…";
         socket.emit("hashpay:request", { chatId, ref: pay.dataset.ref, phone });
+        showCard(card);
         return;
       }
       const d = e.target.closest(".mdel");
@@ -361,14 +400,27 @@
       socket.on("message", m => bubble(m, true));
       socket.on("message:update", m => {
         const h = byId.get(m.id); if (!h) return;
+        const hpChanged = h.m.type === "hashpay" && (h.m.hpState !== m.hpState || (h.m.payError && h.m.payError.at) !== (m.payError && m.payError.at));
         Object.assign(h.m, m);
+        if (!m.payError) delete h.m.payError;
         if (m.hidden) { h.el.remove(); byId.delete(m.id); return; }
         paint(h.el, h.m);
+        if (hpChanged && h.m.hpState !== "paid") showCard(h.el);
       });
       socket.on("hashpay:result", r => {
-        if (!r || r.success) return;
-        msgs.querySelectorAll('.hp-pay[data-ref="' + (r.ref || "") + '"]').forEach(b => { const m = byId.get(b.dataset.mid); if (m) paint(m.el, m.m); });
-        if (r.message) toast(r.message, true);
+        if (!r) return;
+        const cards = []; byId.forEach(h => { if (h.m && h.m.type === "hashpay" && h.m.ref === r.ref && !h.m.hidden) cards.push(h); });
+        cards.forEach(h => {
+          if (r.success) {
+            if (r.manual || h.m.provider === "paybuddy") return;
+            h.m.hpState = "pending"; h.m.pendingAt = Date.now(); delete h.m.payError; if (r.transactionId) h.m.transactionId = r.transactionId;
+            paint(h.el, h.m); showCard(h.el);
+          } else {
+            paint(h.el, h.m);
+            if (!r.silent && r.message && !h.m.payError) payErr(h.el, "", r.message);
+            else showCard(h.el);
+          }
+        });
       });
       socket.on("message:deleted", d => {
         const h = byId.get(d.id); if (!h) return;
