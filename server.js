@@ -16,6 +16,7 @@ const COORDS = new Map(Object.entries(DESTINATIONS.coords || {}).map(([k, v]) =>
 const FM = Object.assign({ perKm: 4.8, roadFactor: 1.3, min: 1700, max: 3500, round: 50 }, DESTINATIONS.fareModel || {});
 // Estimated fare from the distance between the two towns (so every route does not cost the same); flat fares only when a town has no coordinates.
 const fallbackFareFor = (from, to) => {
+  if (COAST.has(normTown(from)) || COAST.has(normTown(to))) return Number(DESTINATIONS.coastFare) || 3000;
   const A = COORDS.get(normTown(from)), B = COORDS.get(normTown(to));
   if (A && B) {
     const rad = Math.PI / 180, dLat = (B[0] - A[0]) * rad, dLon = (B[1] - A[1]) * rad;
@@ -23,7 +24,7 @@ const fallbackFareFor = (from, to) => {
     const km = 2 * 6371 * Math.asin(Math.sqrt(h)) * FM.roadFactor;
     return Math.max(FM.min, Math.min(FM.max, Math.round(km * FM.perKm / FM.round) * FM.round));
   }
-  return (COAST.has(normTown(from)) || COAST.has(normTown(to))) ? Number(DESTINATIONS.coastFare) || 2900 : Number(DESTINATIONS.fallbackFare) || 1700;
+  return (COAST.has(normTown(from)) || COAST.has(normTown(to))) ? Number(DESTINATIONS.coastFare) || 3000 : Number(DESTINATIONS.fallbackFare) || 1700;
 };
 const TOWN_SET = new Map((DESTINATIONS.towns || []).map(t => [normTown(t), t]));
 const slug = t => normTown(t).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
