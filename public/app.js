@@ -316,7 +316,7 @@ function openPoints(trip, seats, need) {
     <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Select a boarding point</button></div>`);
   let pointStep = "boarding";
   const ptBtn = (k, name, tm, red) => `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}" aria-pressed="false"><span class="dot"></span><span class="pt-copy"><b>${esc(name)}</b><small>${k === "b" ? "Boarding location" : "Dropping location"}</small></span>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "Arrival " : "Departs "}${esc(tm)}</span>` : ""}<span class="pt-check" aria-hidden="true">✓</span></button>`;
-  const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
+  const bps = o.toLowerCase() === "nairobi" ? ["Railways Godowns, Haile Selassie Avenue", "River Road, opp. Barclays Bank (View Plaza)"] : (trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"]);
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
   $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
   $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
@@ -353,19 +353,6 @@ function openPoints(trip, seats, need) {
   $("#cont", el).onclick = () => {
     if (pointStep === "boarding") { if (boarding) showDrop(); return; }
     if (!drop) return;
-    const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
-    const q = new URLSearchParams(location.search);
-    if (q.get("return") && q.get("leg") !== "return") {
-      store.set("mp_out", leg);
-      go(`/booking/${q.get("return")}?from=${encodeURIComponent(d)}&to=${encodeURIComponent(o)}&leg=return&return=${q.get("return")}`);
-      return;
-    }
-    const out = q.get("leg") === "return" ? store.get("mp_out") : null;
-    store.set("mp_trip", out ? { ...out, ret: leg } : leg);
-    store.del("mp_out"); store.del("mp_pax"); store.set("mp_step", "details");
-    go("/checkout");
-  };
-  $("#cont", el).onclick = () => {
     const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
     const q = new URLSearchParams(location.search);
     if (q.get("return") && q.get("leg") !== "return") {
