@@ -340,8 +340,8 @@ function openPoints(trip, seats, need) {
   };
   $(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
   $("#bk", el).onclick = () => openSeats(trip, seats, need);
-  $(".pt", el).forEach(b => b.onclick = () => {
-    $(`.pt[data-k="${b.dataset.k}"]`, el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+  $$(".pt", el).forEach(b => b.onclick = () => {
+    $$(`.pt[data-k="${b.dataset.k}"]`, el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     if (b.dataset.k === "b") {
       boarding = b.dataset.v;
       const c = $("#cont", el); c.disabled = false; c.textContent = "Proceed to choose dropping point →";
