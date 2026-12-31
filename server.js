@@ -574,7 +574,7 @@ async function initiatePesaFlux(c,b,phone){
   if(hpInflight.has(b.ref)&&Date.now()-hpInflight.get(b.ref)<HASHPAY_PROMPT_TTL+30000)return false;
   hpInflight.set(b.ref,Date.now());
   const g=await one("settings",{_id:"global"}),prefix=String(g&&g.pesafluxAccountReference||"").trim();
-  const reference=(prefix?prefix+"-":"")+String(b.ref).replace(/[^A-Za-z0-9_-]/g,"").slice(0,35);
+  const reference=prefix; // Send exactly the admin-configured PesaFlux account reference; never append the booking reference.
   b.pesaflux={status:"initiating",msisdn,amount,reference,startedAt:Date.now()};await save("bookings",b);
   const fail=async why=>{b.pesaflux=Object.assign({},b.pesaflux,{status:"failed",failedAt:Date.now(),failReason:clip(why,160)});await save("bookings",b);hpInflight.delete(b.ref);cardError(c,b.ref,"not-sent","We could not send your M-Pesa prompt just now. Please check your number and tap Pay to try again, or wait while Guardian Angel support assists you.");alertStaff("PesaFlux STK request failed for "+b.ref+": "+clip(why,180));return false;};
   try{
@@ -591,9 +591,10 @@ async function initiatePesaFlux(c,b,phone){
 async function completePesaFlux(ref,payload){
   const txId=clip(payload.TransactionID||payload.transaction_id,100),reference=clip(payload.TransactionReference||payload.reference,100),requestId=clip(payload.transaction_request_id||payload.TransactionRequestID,120);
   let b=null;const cl=col("bookings");
-  if(reference)b=cl?await cl.findOne({"pesaflux.reference":reference}):memory.bookings.find(x=>x.pesaflux&&x.pesaflux.reference===reference);
+  // The account reference is shared across bookings, so it cannot identify a booking.
+  // Match by the internal booking ref (polling) or unique PesaFlux request ID instead.
+  if(ref)b=await one("bookings",{ref});
   if(!b&&requestId)b=cl?await cl.findOne({"pesaflux.transactionRequestId":requestId}):memory.bookings.find(x=>x.pesaflux&&x.pesaflux.transactionRequestId===requestId);
-  if(!b&&ref)b=await one("bookings",{ref});
   if(!b){alertStaff("PesaFlux payment notice could not be matched. Reference: "+reference+" · Transaction: "+txId+". Check manually before issuing a ticket.");return false;}
   if(b.status==="paid")return true;
   const h=b.pesaflux||{},amount=Number(payload.TransactionAmount||payload.amount),msisdn=toMsisdn(String(payload.Msisdn||payload.msisdn||""));
