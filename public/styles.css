@@ -710,3 +710,7 @@ body:has(.sheet-back){overflow:hidden}
 .m.paycard .hp-pay.go{animation:pay-pulse 1.2s ease-in-out infinite}
 @keyframes pay-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(21,128,61,.7)}50%{transform:scale(1.04);box-shadow:0 0 0 10px rgba(21,128,61,0)}}
 @media (prefers-reduced-motion:reduce){.m.paycard .hp-pay.go{animation:none}}
+/* one single card: Payment method header, no inner frame */
+
+.m.paycard .hp-body{padding:0}
+.m.paycard .hp-box{border:0;border-radius:0;box-shadow:none;background:transparent}
