@@ -80,7 +80,7 @@ async function viewHome() {
     <div class="fld"><label>to</label><div class="ctl"><input id="to" type="text" placeholder="e.g. Busia" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
     <div class="fld"><label>on this date.</label><div class="ctl"><input id="date" type="date" required></div></div>
     <div class="fld" id="retfld" hidden><label>Return</label><div class="ctl"><input id="retdate" type="date"></div></div>
-    <button class="btn block search-btn" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg> Search</button>
+    <button class="btn block search-btn" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg> Search Bus</button>
     <div class="feedback" id="feedback" role="status"></div>
     <div class="pay-via">You can pay via <span class="mpesa">M-PESA</span></div>
   </form></div>`;
