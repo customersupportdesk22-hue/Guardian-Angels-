@@ -407,7 +407,7 @@ function viewCheckout() {
     $("#editpts").onclick = () => history.back();
     $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
     $$(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
-    $(".pax-f").forEach(f => {
+    $$(".pax-f").forEach(f => {
       const i = Number(f.dataset.i);
       const sync = () => {
         const v = n => (f.querySelector(`[name="${n}"]`)?.value || "").trim();
