@@ -644,7 +644,7 @@ body:has(.sheet-back){overflow:hidden}
 .date-display{width:100%;min-height:60px;border:1.5px solid #d0d5dd;border-radius:10px;background:#fff;color:#344054;display:flex;align-items:center;gap:13px;padding:0 16px;text-align:left;font:inherit;font-size:17px;cursor:pointer}
 .date-icon{font-size:24px;color:#079fe0;line-height:1}
 .date-caret{margin-left:auto;color:#667085;font-size:18px}
-.guardian-calendar{position:absolute;z-index:1000;top:calc(100% + 10px);left:0;width:min(100%,520px);background:#fff;border:1px solid #eaecf0;border-radius:16px;padding:16px;box-shadow:0 14px 38px rgba(16,24,40,.2)}
+.guardian-calendar{position:fixed;z-index:99999;top:50%;left:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow-y:auto;background:#fff;border:1px solid #eaecf0;border-radius:18px;padding:16px;box-shadow:0 20px 60px rgba(16,24,40,.28)}
 .guardian-calendar[hidden]{display:none!important}
 .gc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .gc-head strong{font-size:17px;color:#344054;font-weight:700}
@@ -660,4 +660,4 @@ body:has(.sheet-back){overflow:hidden}
 .gc-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:15px;padding-top:13px;border-top:1px solid #eaecf0}
 .gc-shortcut{min-height:38px;border:1px solid #d0d5dd;border-radius:22px;background:#fff;color:#344054;font-size:12px;font-weight:650;padding:6px 4px;cursor:pointer}
 .gc-shortcut.selected{background:#e8f7fd;border-color:#079fe0;color:#0276a8}
-@media(max-width:700px){.guardian-calendar{width:100%;padding:12px}.gc-day{font-size:13px}.gc-quick{gap:5px}.gc-shortcut{font-size:11px}}
+@media(max-width:700px){.guardian-calendar{width:calc(100vw - 28px);max-height:calc(100dvh - 32px);padding:12px}.gc-day{font-size:13px}.gc-quick{gap:5px}.gc-shortcut{font-size:11px}}
