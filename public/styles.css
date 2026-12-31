@@ -500,3 +500,29 @@ body:has(.sheet-back){overflow:hidden}
 /* compact card (matches Mash Poa) */
 .paycard .hp-secure{margin:12px 0 0;text-align:center;font-size:11px;line-height:1.45;color:#64748b}
 .paycard .hp-wait{margin-top:10px}.paycard .hp-w-top{padding:16px 12px 12px}.paycard .hp-w-ico{width:52px;height:52px;margin-bottom:8px}.paycard .hp-w-h{font-size:18px}.paycard .hp-w-pill{margin-top:12px;padding:9px 10px}.paycard .hp-w-ft{padding:9px 10px}
+
+
+/* Compact, clearer boarding and drop-off selection */
+.points-body{padding:12px 14px 16px}
+.points-intro{display:grid;gap:3px;margin:0 0 12px;padding:11px 13px;background:#eef7ff;border:1px solid #d7eaff;border-radius:12px}
+.points-intro b{font-size:14px;color:var(--navy)}
+.points-intro small{font-size:11px;color:var(--muted)}
+.point-section{margin:0 0 12px}
+.point-section .pt-title{display:grid;grid-template-columns:22px 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:1px;margin:0 0 7px;font-size:13px}
+.point-section .pt-title>b{grid-row:1/3;width:22px;height:22px}
+.point-section .pt-title>span{font-size:13px;font-weight:800}
+.point-section .pt-title>small{font-size:10px;color:var(--muted);font-weight:500}
+.point-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.point-grid .pt{position:relative;min-width:0;min-height:66px;margin:0;padding:9px 8px;gap:7px;border-radius:11px;background:#fff}
+.point-grid .pt-copy{display:grid;gap:3px;min-width:0;flex:1}
+.point-grid .pt-copy b{font-size:11px;line-height:1.25;text-transform:capitalize;overflow-wrap:anywhere}
+.point-grid .pt-copy small{font-size:10px;color:var(--muted)}
+.point-grid .pt .dot{width:15px;height:15px;flex:none}
+.point-grid .pt.on{border-color:#0a9be8;background:#eef7ff;box-shadow:0 0 0 1px #0a9be8}
+.point-grid .pt.on .dot{border:4px solid #0a9be8}
+.point-grid .pt .tm{display:block;position:absolute;right:7px;bottom:5px;margin:0;font-size:9px}
+.point-grid .pt-copy{padding-bottom:10px}
+.point-grid .pt-check{display:none;position:absolute;right:7px;top:6px;color:#0878bb;font-size:12px;font-weight:900}
+.point-grid .pt.on .pt-check{display:block}
+.points-body .note{margin-top:2px;padding:8px 10px;font-size:11px}
+@media(max-width:360px){.point-grid{grid-template-columns:1fr}.point-grid .pt{min-height:58px}}
