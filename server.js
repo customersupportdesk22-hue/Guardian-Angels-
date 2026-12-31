@@ -13,7 +13,7 @@ const normTown = t => String(t || "").trim().toLowerCase();
 const COAST = new Set((DESTINATIONS.coast || []).map(normTown));
 // Fare for a trip that has no route in the catalogue: coast trips cost coastFare, every other Kenyan trip costs fallbackFare.
 const COORDS = new Map(Object.entries(DESTINATIONS.coords || {}).map(([k, v]) => [normTown(k), v]));
-const FM = Object.assign({ perKm: 4.8, roadFactor: 1.3, min: 500, max: 3500, round: 50 }, DESTINATIONS.fareModel || {});
+const FM = Object.assign({ perKm: 4.8, roadFactor: 1.3, min: 1700, max: 3500, round: 50 }, DESTINATIONS.fareModel || {});
 // Estimated fare from the distance between the two towns (so every route does not cost the same); flat fares only when a town has no coordinates.
 const fallbackFareFor = (from, to) => {
   const A = COORDS.get(normTown(from)), B = COORDS.get(normTown(to));
