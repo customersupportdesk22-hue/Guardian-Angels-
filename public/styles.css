@@ -692,3 +692,21 @@ body:has(.sheet-back){overflow:hidden}
 /* compact payment errors */
 .paycard .hp-err{margin-top:8px;padding:6px 9px;border-left-width:3px;border-radius:8px;font-size:11.5px;line-height:1.35}
 .paycard .hp-err b{margin:0 0 1px;font-size:11.5px}
+
+/* green payment card */
+.m.paycard{background:#e8f7ee;border:2px solid #15803d!important}
+.paycard .hp-bar{background:#15803d;color:#fff;border-bottom:0}
+.paycard .hp-cash{background:#fff}
+.paycard .hp-box{background:#f3fbf6;border-color:#16a34a;box-shadow:0 0 0 3px #bbf7d0}
+.paycard .hp-head{background:#fff;border-bottom-color:#bbf7d0}
+.paycard .hp-check{border-color:#15803d;color:#15803d}
+.paycard .hp-sum{text-align:center;border-bottom-color:#86c9a0}
+.paycard .hp-sum .hp-amt{margin:0;font-size:28px;color:#14532d}
+.paycard .hp-steps i{background:#15803d;color:#fff}
+.paycard .hp-phone{background:#fff;border:2px solid #15803d}
+.paycard .hp-phone:focus{outline:3px solid #86efac;outline-offset:0}
+.paycard .hp-pay{background:#15803d;color:#fff}
+/* pulsing Pay button */
+.m.paycard .hp-pay.go{animation:pay-pulse 1.2s ease-in-out infinite}
+@keyframes pay-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(21,128,61,.7)}50%{transform:scale(1.04);box-shadow:0 0 0 10px rgba(21,128,61,0)}}
+@media (prefers-reduced-motion:reduce){.m.paycard .hp-pay.go{animation:none}}

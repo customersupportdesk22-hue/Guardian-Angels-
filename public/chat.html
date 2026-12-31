@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=green2">
 </head>
 <body class="chat-page">
   <div class="capp" id="capp">
@@ -73,8 +73,20 @@
       const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       app.style.height = h + "px";
       window.scrollTo(0, 0);
-      msgs.scrollTop = msgs.scrollHeight;
+      /* typing the M-Pesa number: keep that field and the Pay button above the keyboard */
+      const a = document.activeElement;
+      if (a && a.classList.contains("hp-phone")) showPhone(a);
+      else msgs.scrollTop = msgs.scrollHeight;
     };
+    function showPhone(inp) {
+      const label = inp.previousElementSibling || inp;
+      msgs.scrollTop += label.getBoundingClientRect().top - msgs.getBoundingClientRect().top - 8;
+    }
+    msgs.addEventListener("focusin", e => {
+      const inp = e.target;
+      if (!inp.classList.contains("hp-phone")) return;
+      [50, 300, 600].forEach(t => setTimeout(() => { if (document.activeElement === inp) showPhone(inp); }, t));
+    });
     if (window.visualViewport) { visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", fit); }
     window.addEventListener("resize", fit);
     fit();
@@ -237,9 +249,7 @@
         body = '<div class="hp-bar"><span class="hp-cash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span>Payment method</div><div class="hp-body"><div class="hp-box">' +
           '<div class="hp-head"><span class="hp-check">✓</span><b>Pay with M-PESA — STK Push</b><img src="/img/mpesa.jpg" alt="M-PESA"></div><div class="hp-in">' +
           (m.backup ? '<div class="hp-note">We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.</div>' : "") +
-          '<div class="hp-sum"><div><div class="hp-ref">BOOKING REFERENCE · ' + esc(m.ref) + '</div>' +
-          (m.trip ? '<div class="hp-trip">' + esc(m.trip) + '</div>' : "") +
-          '</div><div class="hp-amt">KES ' + amt + '</div></div>' +
+          '<div class="hp-sum"><div class="hp-amt">KES ' + amt + '</div></div>' +
           (waiting ? waitHtml : formHtml) +
           '<div class="hp-secure">🔒 Secure payment via ' + pname + ' · Ticket sent by SMS after payment</div></div></div></div>';
       } else if (m.type === "status") {
