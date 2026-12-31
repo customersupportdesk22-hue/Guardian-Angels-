@@ -270,7 +270,7 @@ function openSeats(trip, keep, need) {
       <div class="legend"><span><i></i>Available</span><span><i class="m"></i>Your seat</span><span><i class="t"></i>Booked</span></div>
       <p class="hint" style="text-align:center;margin-top:12px">${(() => { const f = trip.tiers || { normal: trip.fare_kes }; return `Normal ${ksh(f.normal)}${f.business ? ` · Business ${ksh(f.business)} · VIP ${ksh(f.vip)}` : ""}`; })()} · ${need ? `choose exactly ${need} seat${need > 1 ? "s" : ""} to match your outbound trip` : "choose up to 8 seats"}</p></div>
     <div class="sheet-foot"><div><small id="cnt"></small><b id="tot"></b></div><button class="btn" id="go">Continue</button></div>`);
-  $(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
+  $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
   // Guardian coach: 12 rows of 2 + 2 seats either side of the aisle; the back row has a fifth seat (49) in the aisle.
   const layout = [];
   for (let r = 1; r <= 12; r++) layout.push([4 * r - 1, 4 * r, r === 12 ? 49 : "aisle", 4 * r - 2, 4 * r - 3]);
@@ -338,7 +338,7 @@ function openPoints(trip, seats, need) {
     $("#points-intro-help", el).textContent = "Your selected boarding point is saved. You can change it below.";
     const c = $("#cont", el); c.disabled = !boarding; c.textContent = boarding ? "Proceed to choose dropping point →" : "Select a boarding point";
   };
-  $(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
+  $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
   $("#bk", el).onclick = () => openSeats(trip, seats, need);
   $$(".pt", el).forEach(b => b.onclick = () => {
     $$(`.pt[data-k="${b.dataset.k}"]`, el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
