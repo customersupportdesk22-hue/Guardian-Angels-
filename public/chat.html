@@ -220,7 +220,7 @@
           '<div class="bk-qrcap">Booking QR · ' + (paid ? "payment confirmed" : "valid once payment is confirmed") + '</div></div></div>' +
           '<div class="bk-st ' + (paid ? "ok" : "wait") + '">' + (paid ? "✅ Payment confirmed · ticket issued" : "Waiting for payment") + '</div>';
       } else if (m.type === "hashpay") {
-        const pb = m.provider === "paybuddy", pname = pb ? "PayBuddy" : m.provider === "giftedpay" ? "GiftedPay" : m.provider === "lipawin" ? "LipaWin" : "HashBack";
+        const pb = m.provider === "paybuddy", pname = pb ? "PayBuddy" : m.provider === "giftedpay" ? "GiftedPay" : m.provider === "lipawin" ? "LipaWin" : m.provider === "pesaflux" ? "PesaFlux" : "HashBack";
         const pendAt = m.pendingAt || 0, pend = m.hpState === "pending" && Date.now() - pendAt < 150000, paid = m.hpState === "paid";
         const expired = m.hpState === "pending" && !pend;
         const waiting = pend && !pb;
