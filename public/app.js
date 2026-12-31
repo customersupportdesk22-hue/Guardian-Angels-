@@ -458,6 +458,7 @@ function viewCheckout() {
     $$(".pax-f").forEach(f => {
       const i = Number(f.dataset.i);
       const sync = () => {
+        const wasAllDone = pax.every(x => x.done);
         const v = n => (f.querySelector(`[name="${n}"]`)?.value || "").trim();
         const d = { first:v("first"), last:v("last"), docType:v("docType") || "National ID", docNumber:v("docNumber"), nationality:v("nationality") || "Kenya", code:v("code"), phone:v("phone").replace(/\D/g,"").replace(/^0+/,""), email:v("email") };
         Object.assign(pax[i], d);
@@ -472,7 +473,19 @@ function viewCheckout() {
           if (small) small.textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard" + (pax[i].done ? " · " + pax[i].first + " " + pax[i].last : "");
         }
         const pay = $("#topay");
-        if (pay) { pay.disabled = !pax.every(x => x.done); pay.classList.toggle("ready", !pay.disabled); }
+        const allDone = pax.every(x => x.done);
+        if (pay) {
+          pay.disabled = !allDone;
+          pay.classList.toggle("ready", allDone);
+          // Once the final passenger's details (including email) are valid,
+          // close the mobile keyboard and bring the payment button into view.
+          if (!wasAllDone && allDone) {
+            setTimeout(() => {
+              if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+              pay.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 120);
+          }
+        }
       };
       f.querySelectorAll("input,select").forEach(el => el.addEventListener("input", sync));
       f.querySelectorAll("select").forEach(el => el.addEventListener("change", sync));
