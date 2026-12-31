@@ -689,3 +689,6 @@ body:has(.sheet-back){overflow:hidden}
 /* trip and fare each get their own line, so the departure time never breaks apart */
 .paycard .hp-sum{display:block}
 .paycard .hp-sum .hp-amt{margin-top:6px;font-size:22px}
+/* compact payment errors */
+.paycard .hp-err{margin-top:8px;padding:6px 9px;border-left-width:3px;border-radius:8px;font-size:11.5px;line-height:1.35}
+.paycard .hp-err b{margin:0 0 1px;font-size:11.5px}

@@ -161,6 +161,15 @@
       if (m.pending) return '<span class="st">Sending…</span>';
       return m.status === "seen" ? '<span class="st seen">' + TICK + ' Seen</span>' : '<span class="st">' + TICK + ' Delivered</span>';
     };
+    /* short wording for the payment card, so an error never makes the card tall */
+    const PAY_SHORT = {
+      "insufficient": ["Insufficient M-Pesa balance", "Top up and try again."],
+      "wrong-pin": ["Wrong M-Pesa PIN", "Check your PIN and try again."],
+      "cancelled": ["Payment cancelled", "Try again when ready."],
+      "pending": ["Payment not confirmed yet", "If you already paid, don't pay again. We are checking."],
+      "not-sent": ["M-Pesa prompt not sent", "Try again or message us below."],
+      "failed": ["Payment not completed", "Try again or message us below."]
+    };
     function paint(el, m) {
       let body;
       if (m.deleted) {
@@ -208,8 +217,8 @@
         if (pend) el._pt = setTimeout(() => paint(el, m), Math.max(500, 150000 - (Date.now() - pendAt) + 300));
         const amt = Number(m.amount || 0).toLocaleString("en-KE");
                 // ONE error slot on the card: the newest error replaces the previous one
-        const err = paid || pend ? null : (m.payError || (expired ? { title: "Payment not confirmed yet", text: "We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise tap Pay to try again." } : null));
-        const errHtml = err ? '<div class="hp-err k-' + esc(err.kind || "failed") + '" role="alert"><b>' + esc(err.title || "Your M-Pesa payment was not completed") + '</b>' + esc(err.text || "") + " Need help? Type a message below.</div>" : "";
+        const err = paid || pend ? null : (m.payError || (expired ? { kind: "pending", title: "Payment not confirmed yet", text: "We have not received your payment confirmation yet. If M-Pesa already deducted your money, please wait while we verify. Otherwise tap Pay to try again." } : null));
+        const errHtml = err ? '<div class="hp-err k-' + esc(err.kind || "failed") + '" role="alert"><b>' + esc((PAY_SHORT[err.kind] || [err.title || "Payment not completed"])[0]) + '</b>' + esc((PAY_SHORT[err.kind] || [0, err.text || ""])[1]) + "</div>" : "";
         const waitHtml = '<div class="hp-wait" role="status"><div class="hp-w-top"><div class="hp-w-ico"><span class="hp-w-ring"></span><span class="hp-w-circ"><i class="hp-w-ph"></i></span></div>' +
           '<div class="hp-w-h">Check Your Phone</div><div class="hp-w-p">An M-Pesa STK push has been sent. Enter your PIN to complete the payment.</div>' +
           '<div class="hp-w-pill"><span class="hp-w-spin"></span><span>Waiting for confirmation…</span></div>' +
@@ -302,7 +311,7 @@
       if (!title && !text) { if (slot) slot.remove(); return; }
       if (!slot) { slot = document.createElement("div"); slot.className = "hp-err"; slot.setAttribute("role", "alert"); const pay = card.querySelector(".hp-pay"); if (pay) pay.parentNode.insertBefore(slot, pay.nextSibling); else (card.querySelector(".hp-body") || card).appendChild(slot); }
       slot.className = "hp-err k-" + (kind || "failed");
-      slot.innerHTML = "<b>" + esc(title || "Your M-Pesa payment was not completed") + "</b>" + esc(text || "") + " Need help? Type a message below.";
+      const short = PAY_SHORT[kind]; slot.innerHTML = "<b>" + esc(short ? short[0] : title || "Payment not completed") + "</b>" + esc(short ? short[1] : text || "");
       showCard(card);
     }
     msgs.addEventListener("input", e => {
