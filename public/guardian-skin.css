@@ -159,6 +159,7 @@ h1,h2,h3,h4,.co,.travel,.res-h{font-family:Montserrat,Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){.sl,.sl img{transition:none}}
 
 /* ===== Simple city autocomplete (list directly under the field) ===== */
+.sugg[hidden]{display:none!important}
 .ctl{position:relative}
 .ctl input{padding-right:46px}
 .sugg{top:100%!important;bottom:auto!important;margin:4px 0 0!important;padding:0!important;
