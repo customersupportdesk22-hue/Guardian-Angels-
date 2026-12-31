@@ -547,3 +547,7 @@ body:has(.sheet-back){overflow:hidden}
 .point-grid .pt.on .pt-check{display:block}
 .points-back{display:block;width:100%;margin-top:12px;padding:11px;border:1px solid #d6e1da;border-radius:10px;background:#fff;color:#24563b;font:inherit;font-size:13px;font-weight:700}
 @media(max-width:360px){.point-grid .pt{min-height:62px;padding:10px}.point-grid .pt .tm{font-size:10px}}
+
+/* Active passenger checkout action */
+#topay.ready:not(:disabled){background:#d92d20!important;color:#fff!important}
+#topay.ready:not(:disabled):hover{background:#b42318!important}
