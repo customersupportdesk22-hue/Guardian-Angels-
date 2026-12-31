@@ -87,11 +87,12 @@ async function viewHome() {
 
   const dateEl = $("#date"); dateEl.min = todayIso(); dateEl.value = saved.date && saved.date >= todayIso() ? saved.date : todayIso();
   const dateDisplay = $("#date-display"), dateText = $("#date-display-text"), calendar = $("#guardian-calendar");
-  let calendarMonth = new Date(dateEl.value + "T12:00:00"); calendarMonth.setDate(1);
+  const safeDate = value => { const d = value ? new Date(value+"T12:00:00") : new Date(todayIso()+"T12:00:00"); return Number.isNaN(d.getTime()) ? new Date(todayIso()+"T12:00:00") : d; };
+  let calendarMonth = safeDate(dateEl.value); calendarMonth.setDate(1);
   const isoDate = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const dateLabel = v => new Date(v+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
-  const syncDateDisplay = () => { dateText.textContent = dateLabel(dateEl.value); };
-  const openCalendar = () => { calendar.hidden = false; dateDisplay.setAttribute("aria-expanded","true"); calendarMonth = new Date(dateEl.value+"T12:00:00"); calendarMonth.setDate(1); renderCalendar(); };
+  const dateLabel = v => safeDate(v).toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  const syncDateDisplay = () => { if(!dateEl.value) dateEl.value=todayIso(); dateText.textContent = dateLabel(dateEl.value); };
+  const openCalendar = () => { if(!dateEl.value) dateEl.value=todayIso(); calendar.hidden = false; dateDisplay.setAttribute("aria-expanded","true"); calendarMonth = safeDate(dateEl.value); calendarMonth.setDate(1); renderCalendar(); };
   const closeCalendar = () => { calendar.hidden = true; dateDisplay.setAttribute("aria-expanded","false"); };
   const renderCalendar = () => {
     $("#gc-month").textContent = calendarMonth.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
@@ -99,6 +100,7 @@ async function viewHome() {
     const first = new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1).getDay();
     const count = new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate();
     const today = todayIso();
+    if(Number.isNaN(calendarMonth.getTime())) calendarMonth=safeDate(today);
     for(let n=0;n<first;n++){ const blank=document.createElement("span"); blank.className="gc-empty"; days.appendChild(blank); }
     for(let n=1;n<=count;n++){
       const d=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),n), value=isoDate(d), btn=document.createElement("button");
