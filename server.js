@@ -16,10 +16,10 @@ const COORDS = new Map(Object.entries(DESTINATIONS.coords || {}).map(([k, v]) =>
 const FM = Object.assign({ perKm: 4.8, roadFactor: 1.3, min: 1700, max: 3500, round: 50 }, DESTINATIONS.fareModel || {});
 // Estimated fare from the distance between the two towns (so every route does not cost the same); flat fares only when a town has no coordinates.
 const fallbackFareFor = (from, to) => {
-  const specialTownFares = new Map([["butere", 1700], ["makunga", 1700], ["juba", 1800]]);
+  if (COAST.has(normTown(from)) || COAST.has(normTown(to))) return Number(DESTINATIONS.coastFare) || 3000;
+  const specialTownFares = new Map([["butere", 1700], ["makunga", 1700], ["juba", 1800], ["kisumu", 1800], ["homa bay", 1800]]);
   const specialFare = specialTownFares.get(normTown(from)) ?? specialTownFares.get(normTown(to));
   if (specialFare) return specialFare;
-  if (COAST.has(normTown(from)) || COAST.has(normTown(to))) return Number(DESTINATIONS.coastFare) || 3000;
   const A = COORDS.get(normTown(from)), B = COORDS.get(normTown(to));
   if (A && B) {
     const rad = Math.PI / 180, dLat = (B[0] - A[0]) * rad, dLon = (B[1] - A[1]) * rad;
