@@ -203,11 +203,11 @@ app.get("/api/booking-config", async (req,res)=>{const routes=await all("routes"
 app.get("/api/destinations",(req,res)=>{const from=clip(req.query.from,80),to=clip(req.query.to,80);res.json({...DESTINATIONS,fare:from&&to?fallbackFareFor(from,to):undefined});});
 app.get("/api/payment-settings", async (_req,res)=>res.json(safePayment(await one("settings",{_id:"global"}))));
 app.post("/api/admin/login",(req,res)=>{if(!ADMIN_PASSWORD)return res.status(503).json({ok:false,error:"Set AGENT_PASSWORD in hosting environment."});res.json({ok:req.get("x-admin-password")===ADMIN_PASSWORD});});
-app.get("/api/admin/settings",admin,async(_req,res)=>{const g=await one("settings",{_id:"global"});const a=await getActiveHashPay();res.json({...safePayment(g),hashpayActive:hpKey(g?.hashpayActive),hashpayReady:!!(a.apiKey&&a.accountId&&a.secret),stkProvider:stkNorm(g?.stkProvider),giftedpayAccountNumber:g?.giftedpayAccountNumber||"",giftedpayReady:!!process.env.GIFTEDPAY_API_KEY,lipawinReady:!!process.env.LIPAWIN_API_KEY});});
+app.get("/api/admin/settings",admin,async(_req,res)=>{const g=await one("settings",{_id:"global"});const a=await getActiveHashPay();res.json({...safePayment(g),hashpayActive:hpKey(g?.hashpayActive),hashpayReady:!!(a.apiKey&&a.accountId&&a.secret),stkProvider:stkNorm(g?.stkProvider),giftedpayAccountNumber:g?.giftedpayAccountNumber||"",pesafluxAccountReference:g?.pesafluxAccountReference||"",giftedpayReady:!!process.env.GIFTEDPAY_API_KEY,lipawinReady:!!process.env.LIPAWIN_API_KEY,pesafluxReady:!!(process.env.PESAFLUX_API_KEY&&process.env.PESAFLUX_EMAIL)});});
 app.put("/api/admin/settings",admin,async(req,res)=>{
  const p=req.body||{}; const type=["paybill","till","phone","bank"].includes(p.type)?p.type:"paybill";
  const paymentMode=["admin","automatic","stk","stk_auto"].includes(p.paymentMode)?p.paymentMode:"admin";
- const doc={_id:"global",type,number:clip(p.number,40),account:clip(p.account,60),accountName:clip(p.accountName,80)||"Guardian Angel",paymentMode,override:Math.max(0,Number(p.override)||0),hashpayActive:hpKey(p.hashpayActive),stkProvider:stkNorm(p.stkProvider),giftedpayAccountNumber:String(p.giftedpayAccountNumber||"").replace(/[^A-Za-z0-9]/g,"").slice(0,30),showAccountName:p.showAccountName!==false&&p.showAccountName!=="false",showPaymentNotice:p.showPaymentNotice!==false&&p.showPaymentNotice!=="false",updatedAt:Date.now()};
+ const doc={_id:"global",type,number:clip(p.number,40),account:clip(p.account,60),accountName:clip(p.accountName,80)||"Guardian Angel",paymentMode,override:Math.max(0,Number(p.override)||0),hashpayActive:hpKey(p.hashpayActive),stkProvider:stkNorm(p.stkProvider),giftedpayAccountNumber:String(p.giftedpayAccountNumber||"").replace(/[^A-Za-z0-9]/g,"").slice(0,30),pesafluxAccountReference:String(p.pesafluxAccountReference||"").replace(/[^A-Za-z0-9#_-]/g,"").slice(0,24),showAccountName:p.showAccountName!==false&&p.showAccountName!=="false",showPaymentNotice:p.showPaymentNotice!==false&&p.showPaymentNotice!=="false",updatedAt:Date.now()};
  await save("settings",doc); stkProvCache=doc.stkProvider; res.json({ok:true,settings:safePayment(doc)});
 });
 app.get("/api/admin/ai-settings",admin,async(_req,res)=>{const d=await one("settings",{_id:"ai"})||aiConfig;res.json({pauseMinutes:Number(d.pauseMinutes)||10,lastError:aiState.lastError,lastErrorAt:aiState.lastErrorAt,enabled:!!d.enabled,model:d.model||aiConfig.model,notes:d.notes||"",hasKey:!!process.env.GEMINI_API_KEY});});
@@ -314,7 +314,7 @@ function cardError(c,ref,kind,text){
 }
 function clearCardError(c,ref){let ch=false;c.messages.forEach(m=>{if(m.type==="hashpay"&&m.ref===ref&&m.payError){delete m.payError;ch=true;}});if(ch)persistChat(c);}
 // ---- STK provider chosen in Admin Settings: hashpay (HashBack) or giftedpay ----
-const stkNorm=v=>v==="giftedpay"||v==="lipawin"?v:"hashpay";
+const stkNorm=v=>["giftedpay","lipawin","pesaflux"].includes(v)?v:"hashpay";
 let stkProvCache="hashpay";
 async function loadStkProvider(){try{const g=await one("settings",{_id:"global"});stkProvCache=stkNorm(g&&g.stkProvider);}catch(e){}return stkProvCache;}
 function sendPayCard(c,b,backup,provider){
@@ -349,7 +349,7 @@ async function syncPayCard(c){
   if(!dutyOn||!c||!c.payOverride)return;const b=await pendingBookingFor(c);if(!b)return;
   const card=[...c.messages].reverse().find(m=>m.type==="hashpay"&&m.ref===b.ref&&!m.hidden&&!m.deleted);
   if(!card){sendPayCard(c,b,false,c.payOverride);return;}
-  const normP=p=>p==="giftedpay"||p==="lipawin"?"hashback":p;if(normP(card.provider)===c.payOverride||(!card.provider&&c.payOverride==="hashback"))return;
+  const normP=p=>p==="giftedpay"||p==="lipawin"||p==="pesaflux"?"hashback":p;if(normP(card.provider)===c.payOverride||(!card.provider&&c.payOverride==="hashback"))return;
   if(card.backup)return; // an agent-sent backup card is never switched underneath the customer
   card.provider=c.payOverride==="hashback"&&stkProvCache!=="hashpay"?stkProvCache:c.payOverride;card.hpState="idle";card.pendingAt=0;if(b.manualReq){delete b.manualReq;await save("bookings",b);}
   await persistChat(c);io.to(c._id).emit("message:update",card);io.of("/agent").emit("chat:update",publicChat(c));
@@ -565,6 +565,71 @@ async function pollLipawin(ref,transactionId){
     const b=await one("bookings",{ref});if(b&&b.status!=="paid"&&b.lipawin&&b.lipawin.transactionId===transactionId&&b.lipawin.status==="initiated")await failStk(ref,"lipawin","LipaWin","timeout",true);
   }finally{lwPolling.delete(transactionId);}
 }
+
+// ---- PesaFlux automatic STK. Credentials are kept only in Render environment variables. ----
+async function initiatePesaFlux(c,b,phone){
+  if(!c||!b||b.status==="paid")return false;
+  const apiKey=process.env.PESAFLUX_API_KEY||"",email=process.env.PESAFLUX_EMAIL||"",msisdn=toMsisdn(phone),amount=Number(b.amount)||0;
+  if(!apiKey||!email||!msisdn||amount<1){cardError(c,b.ref,"not-sent","PesaFlux is not ready yet. Please wait while Guardian Angel support checks the payment setup.");alertStaff("PesaFlux STK NOT STARTED for "+b.ref+". Check PESAFLUX_API_KEY, PESAFLUX_EMAIL, amount and customer phone.");return false;}
+  if(hpInflight.has(b.ref)&&Date.now()-hpInflight.get(b.ref)<HASHPAY_PROMPT_TTL+30000)return false;
+  hpInflight.set(b.ref,Date.now());
+  const g=await one("settings",{_id:"global"}),prefix=String(g&&g.pesafluxAccountReference||"").trim();
+  const reference=(prefix?prefix+"-":"")+String(b.ref).replace(/[^A-Za-z0-9_-]/g,"").slice(0,35);
+  b.pesaflux={status:"initiating",msisdn,amount,reference,startedAt:Date.now()};await save("bookings",b);
+  const fail=async why=>{b.pesaflux=Object.assign({},b.pesaflux,{status:"failed",failedAt:Date.now(),failReason:clip(why,160)});await save("bookings",b);hpInflight.delete(b.ref);cardError(c,b.ref,"not-sent","We could not send your M-Pesa prompt just now. Please check your number and tap Pay to try again, or wait while Guardian Angel support assists you.");alertStaff("PesaFlux STK request failed for "+b.ref+": "+clip(why,180));return false;};
+  try{
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),25000);let r;
+    try{r=await fetch("https://api.pesaflux.co.ke/v1/initiatestk",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:apiKey,email,amount:String(amount),msisdn,reference})});}finally{clearTimeout(timer);}
+    const data=await r.json().catch(()=>{}),accepted=!!data&&(String(data.success)==="200"||data.success===true||Number(data.ResponseCode)===0),requestId=String(data&&(data.transaction_request_id||data.transactionRequestID)||"");
+    if(!r.ok||!accepted||!requestId)return fail(data&&(data.ResponseDescription||data.message||data.massage)||"PesaFlux rejected the payment request");
+    b.pesaflux=Object.assign({},b.pesaflux,{status:"initiated",transactionRequestId:requestId,initiatedAt:Date.now()});await save("bookings",b);
+    setCardState(c,b.ref,"pending",{transactionId:requestId});
+    chatTelegram("📲 PESAF LUX STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nAccount reference: "+reference+"\nAwaiting verified payment.");
+    pollPesaFlux(b.ref,requestId);return true;
+  }catch(e){return fail(e.message);}
+}
+async function completePesaFlux(ref,payload){
+  const txId=clip(payload.TransactionID||payload.transaction_id,100),reference=clip(payload.TransactionReference||payload.reference,100),requestId=clip(payload.transaction_request_id||payload.TransactionRequestID,120);
+  let b=null;const cl=col("bookings");
+  if(reference)b=cl?await cl.findOne({"pesaflux.reference":reference}):memory.bookings.find(x=>x.pesaflux&&x.pesaflux.reference===reference);
+  if(!b&&requestId)b=cl?await cl.findOne({"pesaflux.transactionRequestId":requestId}):memory.bookings.find(x=>x.pesaflux&&x.pesaflux.transactionRequestId===requestId);
+  if(!b&&ref)b=await one("bookings",{ref});
+  if(!b){alertStaff("PesaFlux payment notice could not be matched. Reference: "+reference+" · Transaction: "+txId+". Check manually before issuing a ticket.");return false;}
+  if(b.status==="paid")return true;
+  const h=b.pesaflux||{},amount=Number(payload.TransactionAmount||payload.amount),msisdn=toMsisdn(String(payload.Msisdn||payload.msisdn||""));
+  if(!txId||amount!==Number(h.amount)||msisdn!==h.msisdn||(reference&&reference!==h.reference)){b.pesaflux=Object.assign({},h,{status:"review",failReason:"Payment details did not match booking."});await save("bookings",b);hpInflight.delete(b.ref);alertStaff("PesaFlux payment MISMATCH for "+b.ref+" - manual review required. Transaction "+txId+", amount "+amount+" / expected "+h.amount+", phone "+msisdn+" / expected "+h.msisdn+".");return false;}
+  const rec={_id:txId,provider:"pesaflux",bookingRef:b.ref,amount,msisdn,receipt:clip(payload.TransactionReceipt||txId,80),receivedAt:Date.now()};
+  try{const tc=col("hashpayTx");if(tc)await tc.insertOne(rec);else{if(memory.hashpayTx.some(x=>x._id===txId))return false;memory.hashpayTx.push(rec);}}catch(e){if(e&&e.code===11000)return false;throw e;}
+  b.pesaflux=Object.assign({},h,{status:"paid",transactionId:txId,receipt:rec.receipt,paidAt:Date.now()});b.paymentProvider="PesaFlux";hpInflight.delete(b.ref);
+  const c=chatForBooking(b.ref);await issueTicket(c,b);
+  alertStaff("PesaFlux payment verified for "+b.ref+" (KES "+amount+", receipt "+rec.receipt+"). Ticket issued automatically.","✅ PESAF LUX PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nM-Pesa receipt: "+rec.receipt+"\nTickets issued automatically.");return true;
+}
+async function pollPesaFlux(ref,requestId){
+  const key="pesaflux:"+requestId;if(gpPolling.has(key))return;gpPolling.add(key);
+  const apiKey=process.env.PESAFLUX_API_KEY||"",email=process.env.PESAFLUX_EMAIL||"";
+  try{for(let i=0;i<40;i++){
+    await new Promise(r=>setTimeout(r,3000));const b=await one("bookings",{ref}),h=b&&b.pesaflux;
+    if(!b||b.status==="paid"||!h||h.transactionRequestId!==requestId||h.status!=="initiated")return;
+    try{const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);let r;
+      try{r=await fetch("https://api.pesaflux.co.ke/v1/transactionstatus",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({api_key:apiKey,email,transaction_request_id:requestId})});}finally{clearTimeout(timer);}
+      const result=await r.json().catch(()=>({}));if(!r.ok)continue;
+      const status=String(result.TransactionStatus||result.status||"").toLowerCase();if(!status||status==="pending"||status==="processing")continue;
+      if(status!=="completed"&&status!=="success")return void await failStk(ref,"pesaflux","PesaFlux",String(result.ResultDesc||result.ResponseDescription||status),false);
+      if(result.TransactionCode!==undefined&&String(result.TransactionCode)!=="0")return void await failStk(ref,"pesaflux","PesaFlux",String(result.ResultDesc||result.ResponseDescription||"Payment failed"),false);
+      await completePesaFlux(ref,{...result,TransactionID:result.TransactionID||requestId});return;
+    }catch(e){console.error("PesaFlux verification error:",e.message);}
+  }
+  const b=await one("bookings",{ref});if(b&&b.status!=="paid"&&b.pesaflux&&b.pesaflux.transactionRequestId===requestId&&b.pesaflux.status==="initiated")await failStk(ref,"pesaflux","PesaFlux","timeout",true);
+  }finally{gpPolling.delete(key);}
+}
+app.post("/api/pesaflux/webhook",async(req,res)=>{
+  try{const p=req.body||{};
+    if(p.ResponseCode!==undefined&&Number(p.ResponseCode)!==0){const ref=clip(p.TransactionReference||p.reference,100),cl=col("bookings"),b=ref?(cl?await cl.findOne({"pesaflux.reference":ref}):memory.bookings.find(x=>x.pesaflux&&x.pesaflux.reference===ref)):null;if(b&&b.status!=="paid")await failStk(b.ref,"pesaflux","PesaFlux",String(p.ResponseDescription||"Payment not completed"),false);return res.status(200).json({received:true});}
+    if(p.TransactionID)await completePesaFlux("",p);
+    else if(p.transaction_request_id){const cl=col("bookings"),b=cl?await cl.findOne({"pesaflux.transactionRequestId":String(p.transaction_request_id)}):memory.bookings.find(x=>x.pesaflux&&x.pesaflux.transactionRequestId===String(p.transaction_request_id));if(b)pollPesaFlux(b.ref,String(p.transaction_request_id));}
+    return res.status(200).json({received:true});
+  }catch(e){console.error("PesaFlux webhook error:",e.message);return res.status(200).json({received:true});}
+});
 
 // ---------- customer phone notifications (Web Push) ----------
 const VAPID_PUBLIC=process.env.VAPID_PUBLIC_KEY||"",VAPID_PRIVATE=process.env.VAPID_PRIVATE_KEY||"";let pushOn=false;
@@ -841,8 +906,8 @@ io.on("connection",socket=>{
   const sel=await loadStkProvider();clearCardError(c,ref);
   // keep the card label in step with the provider chosen in Admin Settings
   const want=sel==="hashpay"?"hashback":sel;if(card.provider!==want){card.provider=want;io.to(c._id).emit("message:update",card);persistChat(c);}
-  const ok=sel==="giftedpay"?await initiateGiftedPay(c,b,phone):(sel==="lipawin"?await initiateLipawin(c,b,phone):await initiateHashPay(c,b,phone));
-  if(ok){const fresh=await one("bookings",{ref});const h=fresh&&fresh[sel==="hashpay"?"hashpay":sel];reply(true,"M-Pesa prompt request accepted.",false,{transactionId:String(h&&(sel==="giftedpay"?h.checkoutId:sel==="lipawin"?h.transactionId:h.providerReference)||"")});}
+  const ok=sel==="giftedpay"?await initiateGiftedPay(c,b,phone):(sel==="lipawin"?await initiateLipawin(c,b,phone):(sel==="pesaflux"?await initiatePesaFlux(c,b,phone):await initiateHashPay(c,b,phone)));
+  if(ok){const fresh=await one("bookings",{ref});const h=fresh&&fresh[sel==="hashpay"?"hashpay":sel];reply(true,"M-Pesa prompt request accepted.",false,{transactionId:String(h&&(sel==="giftedpay"?h.checkoutId:sel==="lipawin"?h.transactionId:sel==="pesaflux"?h.transactionRequestId:h.providerReference)||"")});}
   else reply(false,"Payment not started. Please tap Pay to try again.",false,{silent:true});});
  socket.on("customer:paid",async p=>{const c=chats.get(clip(p?.chatId,40));const ref=clip(p?.ref,40);if(!c||!socket.rooms.has(c._id)||!ref||!(c.bookingRefs||[]).includes(ref))return;const b=await one("bookings",{ref});if(!b||b.status==="paid"||b.status==="counter")return;b.paidClaimed=true;await save("bookings",b);humanActivity.set(c._id,Date.now());push(c,{from:"agent",type:"status",text:"Thank you. We have received your confirmation and are verifying your payment now. Your ticket will appear here once it is verified."});alertStaff("🔎 CUSTOMER SAYS PAID - VERIFY: "+(c.name||"Guest")+" ("+c.phone+") · "+ref+" · KES "+b.amount+". Check M-Pesa before issuing the ticket.");});
 });
