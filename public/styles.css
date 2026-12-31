@@ -590,3 +590,20 @@ body:has(.sheet-back){overflow:hidden}
     color:#202733!important;
   }
 }
+
+
+/* Make FROM and TO entry boxes clearly visible */
+@media(max-width:700px){
+  .search .fld input:not([type="date"]){
+    background:#fff!important;
+    border:1.5px solid #98a2b3!important;
+    border-radius:10px!important;
+    min-height:58px!important;
+    padding:14px 16px!important;
+    box-shadow:inset 0 1px 2px rgba(16,24,40,.05)!important;
+  }
+  .search .fld input:not([type="date"]):focus{
+    border-color:#079fe0!important;
+    outline:3px solid rgba(7,159,224,.12)!important;
+  }
+}
