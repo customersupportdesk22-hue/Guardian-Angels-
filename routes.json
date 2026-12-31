@@ -137,7 +137,7 @@
    "stops": [
     "Ahero"
    ],
-   "fare_kes": 1700,
+   "fare_kes": 1800,
    "active": true
   },
   {
@@ -147,7 +147,7 @@
    "stops": [
     "Ahero"
    ],
-   "fare_kes": 1700,
+   "fare_kes": 1800,
    "active": true
   },
   {
@@ -675,7 +675,7 @@
    "origin": "Nairobi",
    "destination": "Homa Bay",
    "stops": [],
-   "fare_kes": 1700,
+   "fare_kes": 1800,
    "active": true
   },
   {
@@ -683,7 +683,7 @@
    "origin": "Homa Bay",
    "destination": "Nairobi",
    "stops": [],
-   "fare_kes": 1700,
+   "fare_kes": 1800,
    "active": true
   },
   {
