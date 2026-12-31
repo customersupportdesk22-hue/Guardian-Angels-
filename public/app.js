@@ -300,15 +300,20 @@ function openPoints(trip, seats, need) {
   const o = trip.route.origin, d = trip.route.destination;
   const el = openSheet(`
     <div class="sheet-head"><button class="x" id="bk" style="margin:0" aria-label="Back">←</button><div><h3>Boarding &amp; drop-off</h3><small>${seats.length} seat${seats.length > 1 ? "s" : ""} · ${esc(seats.join(", "))}</small></div><button class="x" aria-label="Close">×</button></div>
-    <div class="sheet-body">
-      <div class="pt-title"><b>1</b>Boarding point</div>
-      <div id="bp"></div>
-      <div class="pt-title"><b class="r">2</b>Drop-off point</div>
-      <div id="dp"></div>
-      <div class="note">Please arrive at your pickup point at least 30 minutes before departure.</div>
+    <div class="sheet-body points-body">
+      <div class="points-intro"><b>Choose where you will get on and off</b><small>Pick one location in each section to continue.</small></div>
+      <section class="point-section">
+        <div class="pt-title"><b>1</b><span>Boarding point</span><small>Where your journey starts</small></div>
+        <div class="point-grid" id="bp"></div>
+      </section>
+      <section class="point-section drop-section">
+        <div class="pt-title"><b class="r">2</b><span>Drop-off point</span><small>Where you will get off</small></div>
+        <div class="point-grid" id="dp"></div>
+      </section>
+      <div class="note">Please arrive at your boarding point at least 30 minutes before departure.</div>
     </div>
     <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Select both points</button></div>`);
-  const ptBtn = (k, name, tm, red) => `<button class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><div><b>${esc(name.toUpperCase())}</b><small>${esc(name.toUpperCase())}</small></div>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "≈ " : ""}${esc(tm)}</span>` : ""}</button>`;
+  const ptBtn = (k, name, tm, red) => `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}"><span class="dot"></span><span class="pt-copy"><b>${esc(name)}</b><small>${k === "b" ? "Board here" : "Get off here"}</small></span>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "Arrival " : "Departs "}${esc(tm)}</span>` : ""}<span class="pt-check" aria-hidden="true">✓</span></button>`;
   const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
   $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
@@ -316,9 +321,9 @@ function openPoints(trip, seats, need) {
   $$(".x", el).forEach(x => { if (x.id !== "bk") x.onclick = closeSheet; });
   $("#bk", el).onclick = () => openSeats(trip, seats, need);
   $$(".pt", el).forEach(b => b.onclick = () => {
-    $$(`.pt[data-k="${b.dataset.k}"]`, el).forEach(x => x.classList.toggle("on", x === b));
+    $(`.pt[data-k="${b.dataset.k}"]`, el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
     if (b.dataset.k === "b") boarding = b.dataset.v; else drop = b.dataset.v;
-    const c = $("#cont", el); c.disabled = !(boarding && drop); c.textContent = boarding && drop ? "Continue" : "Select both points";
+    const c = $("#cont", el); c.disabled = !(boarding && drop); c.textContent = boarding && drop ? "Continue" : "Choose boarding & drop-off";
   });
   $("#cont", el).onclick = () => {
     const leg = { trip: { _id: trip._id, routeId: trip.route._id, origin: o, destination: d, date: trip.date, time: trip.time, arrival: trip.arrival || "", fare: trip.fare_kes, tiers: trip.tiers }, seats, boarding, drop };
