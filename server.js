@@ -256,7 +256,7 @@ app.post("/api/bookings",async(req,res)=>{const r=await createBookingCore(req.bo
 
 // Boarding / drop-off points per town. Towns not listed use "<Town> Office" and "<Town> Stage".
 const TOWN_POINTS={
- nairobi:["Railways Godowns, Haile Selassie Avenue","River Road, opp. Barclays Bank (View Plaza)"],
+ nairobi:["Railways Godowns, Haile Selassie Avenue","River Road, opp. Barclays Bank (View Plaza)","Muthurwa Lane, Railways area"],
  busia:["Busia Office","Busia Stage"]
 };
 function pointsFor(town){const t=String(town||"").trim();return TOWN_POINTS[t.toLowerCase()]||[t+" Office",t+" Stage"];}
