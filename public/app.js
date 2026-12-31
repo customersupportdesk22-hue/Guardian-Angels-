@@ -141,6 +141,15 @@ async function viewHome() {
     const flat = () => getGroups("").flatMap(g => g.items);
     const show = () => {
       const q = input.value.trim().toLowerCase();
+      // When a complete known town is entered, close suggestions and dismiss the phone keyboard.
+      const completed = exact(flat(), input.value);
+      if (completed) {
+        input.value = completed;
+        hide();
+        input.blur();
+        onPick && onPick(completed);
+        return;
+      }
       // Stay closed on tap; the suggestions appear as soon as 3 letters are typed.
       if (q.length < 3) { hide(); return; }
       if (!listEl.hidden && q === lastQ) return; lastQ = q;
