@@ -378,7 +378,7 @@ function viewCheckout() {
   const T = store.get("mp_trip");
   if (!T) { go("/", true); return; }
   document.title = "Checkout – Guardian Angel";
-  const pax = store.get("mp_pax") || T.seats.map(s => ({ seat: s, done: false }));
+  const pax = (store.get("mp_pax") || T.seats.map(s => ({ seat: s, done: false }))).map(p => ({ docType: "National ID", nationality: "Kenya", ...p, docType: "National ID", nationality: "Kenya" }));
   let open = Math.max(0, pax.findIndex(p => !p.done));
   let step = store.get("mp_step") || "details";
   const R = T.ret || null;
@@ -407,7 +407,21 @@ function viewCheckout() {
     $("#editpts").onclick = () => history.back();
     $("#topay").onclick = () => { step = "pay"; store.set("mp_step", "pay"); paint(); window.scrollTo(0, 0); };
     $$(".pax-h").forEach(h => h.onclick = () => { open = Number(h.dataset.i); paint(); });
-    $$(".savepax").forEach(b => b.onclick = () => savePax(Number(b.dataset.i)));
+    $(".pax-f").forEach(f => {
+      const i = Number(f.dataset.i);
+      const sync = () => {
+        const v = n => (f.querySelector(`[name="${n}"]`)?.value || "").trim();
+        const d = { first:v("first"), last:v("last"), docType:v("docType") || "National ID", docNumber:v("docNumber"), nationality:v("nationality") || "Kenya", code:v("code"), phone:v("phone").replace(/\\D/g,"").replace(/^0+/,""), email:v("email") };
+        Object.assign(pax[i], d);
+        pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(d.email));
+        save();
+        const pay = $("#topay");
+        if (pay) { pay.disabled = !pax.every(x => x.done); pay.classList.toggle("ready", !pay.disabled); }
+      };
+      f.querySelectorAll("input,select").forEach(el => el.addEventListener("input", sync));
+      f.querySelectorAll("select").forEach(el => el.addEventListener("change", sync));
+      sync();
+    });
   };
   const paxHtml = (p, i, isOpen) => {
     const head = `<div class="pax-h ${p.done ? "ok" : ""}" data-i="${i}"><span class="num">${p.done ? "✓" : i + 1}</span><div><b>Passenger ${i + 1}</b><small>${R ? "Outbound seat " + esc(p.seat) + " · Return seat " + esc(R.seats[i]) : "Seat " + esc(p.seat)} · Standard${p.done ? " · " + esc(p.first + " " + p.last) : ""}</small></div><span class="pill ${p.done ? "ok" : "warn"}">${p.done ? "Complete" : "Action required"}</span></div>`;
@@ -415,12 +429,12 @@ function viewCheckout() {
     return `<div class="pax open">${head}<div class="pax-f" data-i="${i}">
       <div><label>First name <em>*</em></label><input class="in" name="first" value="${esc(p.first)}" placeholder="First name" autocomplete="given-name"></div>
       <div><label>Last name <em>*</em></label><input class="in" name="last" value="${esc(p.last)}" placeholder="Last name" autocomplete="family-name"></div>
-      <div><label>Document type <em>*</em></label><select class="in" name="docType">${["National ID", "Passport", "Alien ID"].map(x => `<option ${p.docType === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+      <div><label>Document type <em>*</em></label><select class="in" name="docType"><option selected>National ID</option>${["Passport", "Alien ID"].map(x => `<option>${x}</option>`).join("")}</select></div>
       <div><label>Document number <em>*</em></label><input class="in" name="docNumber" value="${esc(p.docNumber)}" placeholder="Enter document number"></div>
-      <div><label>Nationality <em>*</em></label><select class="in" name="nationality"><option value="">Select nationality</option>${NATIONS.map(x => `<option ${p.nationality === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+      <div><label>Nationality <em>*</em></label><select class="in" name="nationality"><option selected>Kenya</option>${NATIONS.filter(x => x !== "Kenya").map(x => `<option>${x}</option>`).join("")}</select></div>
       <div class="phone-wrap"><label>Passenger phone <em>*</em></label><div class="phone"><select class="in" name="code">${CODES.map(([c, n]) => `<option value="${c}" ${p.code === c ? "selected" : ""}>${c} ${n}</option>`).join("")}</select><input class="in" name="phone" inputmode="tel" value="${esc(p.phone)}" placeholder="712 345 678"></div></div>
       <div class="full"><label>Ticket email <em>*</em></label><input class="in" name="email" type="email" value="${esc(p.email)}" placeholder="you@example.com" autocomplete="email"></div>
-      <div class="full"><div class="err" id="err${i}"></div><button class="btn dark sm savepax" data-i="${i}">Save passenger</button></div></div></div>`;
+      <div class="full"><div class="err" id="err${i}"></div></div></div></div>`;
   };
   const savePax = i => {
     const f = $(`.pax-f[data-i="${i}"]`), v = n => (f.querySelector(`[name="${n}"]`).value || "").trim();
