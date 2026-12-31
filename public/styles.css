@@ -563,3 +563,12 @@ body:has(.sheet-back){overflow:hidden}
 }
 .search .travel{color:#111827;font-weight:700}
 .search .fld label{color:#111827}
+
+
+/* Give the home booking card clear breathing room below on mobile */
+@media(max-width:700px){
+  .search{
+    margin-bottom:48px!important;
+    padding-bottom:30px!important;
+  }
+}
