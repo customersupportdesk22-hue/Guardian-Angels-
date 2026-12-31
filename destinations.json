@@ -1,7 +1,7 @@
 {
  "_note": "Guardian Angel destination catalogue: well-known towns only. Towns in routes.json keep their own fares; any other town pair uses fallbackFare, and trips to or from the coast use coastFare.",
  "fallbackFare": 2250,
- "coastFare": 2900,
+ "coastFare": 3000,
  "coast": [
   "Mombasa",
   "Likoni",
