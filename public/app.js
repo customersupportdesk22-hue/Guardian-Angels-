@@ -201,6 +201,8 @@ async function viewHome() {
   };
   combo(toEl, $("#to-list"), toGroups, null, h => { const f = exact(places, fromEl.value); return f && !served(f, h) ? "Chat to book" : ""; }, $("#to-clear"), $("#to-change-note"));
   fromEl.value = saved.from || ""; toEl.value = saved.to || "";
+  fromEl.closest(".ctl").classList.toggle("has-value", !!fromEl.value.trim());
+  toEl.closest(".ctl").classList.toggle("has-value", !!toEl.value.trim());
   $("#swap").onclick = () => {
     const a = fromEl.value; fromEl.value = toEl.value; toEl.value = a;
   };
