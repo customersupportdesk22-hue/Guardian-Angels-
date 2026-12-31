@@ -215,17 +215,24 @@
           '<div class="hp-w-pill"><span class="hp-w-spin"></span><span>Waiting for confirmation…</span></div>' +
           (m.transactionId ? '<div class="hp-w-tx"><small>TRANSACTION ID</small><code>' + esc(m.transactionId) + '</code></div>' : "") +
           '</div><div class="hp-w-ft">🔒 Secured by ' + esc(pname.toUpperCase()) + ' • M-Pesa</div></div>';
-        const formHtml = '<label class="hp-l">M-Pesa phone number</label>' +
-          '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number you will pay with, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
+        const step = (n, t) => '<li><i>' + n + '</i><span>' + t + '</span></li>';
+        const stepsHtml = '<ol class="hp-steps">' +
+          step(1, 'Enter your mobile phone number and click <b>Complete Booking &amp; Pay</b>.') +
+          step(2, 'Enter your <b>M-PESA PIN</b> on your mobile phone.') +
+          step(3, pb ? 'Your ticket appears here once the payment is confirmed.' : 'The transaction completes instantly and you can download your ticket.') + '</ol>';
+        const formHtml = stepsHtml + '<label class="hp-l">M-PESA phone number</label>' +
+          '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
+          '<div class="hp-help">The M-PESA payment prompt will be sent to this number.</div>' +
           '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
-          (paid ? "✅ Payment confirmed" : pend ? "Request received. Keep your phone nearby" : '<span class="mp-badge">M-PESA</span><span class="mp-txt">Tap to Pay KES ' + amt + ' to Guardian Angel via ' + pname + '</span>') + '</button>' + errHtml;
-        body = '<div class="hp-bar">GUARDIAN ANGEL · SECURE M-PESA PAYMENT</div><div class="hp-body">' +
+          (paid ? "✅ Payment confirmed" : pend ? "Request received. Keep your phone nearby" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h9V4.5L21 12l-9 7.500V15H3z"/></svg>Complete Booking &amp; Pay') + '</button>' + errHtml;
+        body = '<div class="hp-bar"><span class="hp-cash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span>Payment method</div><div class="hp-body"><div class="hp-box">' +
+          '<div class="hp-head"><span class="hp-check">✓</span><b>Pay with M-PESA — STK Push</b><img src="/img/mpesa.jpg" alt="M-PESA"></div><div class="hp-in">' +
           (m.backup ? '<div class="hp-note">We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.</div>' : "") +
-          '<div class="hp-ref">BOOKING REFERENCE · ' + esc(m.ref) + '</div>' +
+          '<div class="hp-sum"><div><div class="hp-ref">BOOKING REFERENCE · ' + esc(m.ref) + '</div>' +
           (m.trip ? '<div class="hp-trip">' + esc(m.trip) + '</div>' : "") +
-          '<div class="hp-amt">KES ' + amt + '</div>' +
+          '</div><div class="hp-amt">KES ' + amt + '</div></div>' +
           (waiting ? waitHtml : formHtml) +
-          '<div class="hp-secure">🔒 Secure payment via ' + pname + ' · Ticket sent by SMS after payment</div></div>';
+          '<div class="hp-secure">🔒 Secure payment via ' + pname + ' · Ticket sent by SMS after payment</div></div></div></div>';
       } else if (m.type === "status") {
         const PA = {
           "insufficient": ["💰", "Insufficient funds"],

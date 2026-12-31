@@ -661,3 +661,31 @@ body:has(.sheet-back){overflow:hidden}
 .gc-shortcut{min-height:38px;border:1px solid #d0d5dd;border-radius:22px;background:#fff;color:#344054;font-size:12px;font-weight:650;padding:6px 4px;cursor:pointer}
 .gc-shortcut.selected{background:#e8f7fd;border-color:#079fe0;color:#0276a8}
 @media(max-width:700px){.guardian-calendar{width:calc(100vw - 28px);max-height:calc(100dvh - 32px);padding:12px}.gc-day{font-size:13px}.gc-quick{gap:5px}.gc-shortcut{font-size:11px}}
+
+/* payment card: "Payment method" layout */
+.m.paycard{width:min(96%,340px);max-width:340px;border:1px solid #dfe5ec!important;border-radius:18px}
+.paycard .hp-bar{display:flex;align-items:center;gap:12px;background:#f7faff;color:#12263a;border-bottom:1px solid #e3e8ef;padding:12px 14px;font-size:17px;letter-spacing:0}
+.paycard .hp-cash{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:#dcf0fc}
+.paycard .hp-cash svg{width:20px;height:20px;fill:none;stroke:#12263a;stroke-width:2}
+.paycard .hp-body{padding:12px}
+.paycard .hp-box{border:1.5px solid #19a7e0;border-radius:16px;box-shadow:0 0 0 3px #c9eefc;overflow:hidden}
+.paycard .hp-head{display:flex;align-items:center;gap:10px;padding:16px 12px;border-bottom:1px solid #e3e8ef}
+.paycard .hp-head b{flex:1;font-size:15px;line-height:1.35;color:#12263a}
+.paycard .hp-head img{width:92px;height:auto;flex:none;padding-left:10px;border-left:1px solid #e3e8ef}
+.paycard .hp-check{display:flex;align-items:center;justify-content:center;width:20px;height:20px;flex:none;border:2px solid #0a9be8;border-radius:50%;color:#0a9be8;font-size:12px;font-weight:900}
+.paycard .hp-in{padding:12px}
+.paycard .hp-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed #d5dce5}
+.paycard .hp-sum .hp-trip{margin:0}
+.paycard .hp-sum .hp-amt{margin:0;font-size:19px;white-space:nowrap}
+.paycard .hp-steps{list-style:none;margin:0 0 14px;padding:0}
+.paycard .hp-steps li{display:flex;gap:10px;margin-bottom:8px;font-size:13.5px;line-height:1.5;color:#2b3b4d}
+.paycard .hp-steps i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:50%;background:#e0f3fd;color:#12263a;font-style:normal;font-weight:800;font-size:11px}
+.paycard .hp-l{margin:0 0 6px;color:#12263a;font-size:13px;font-weight:700}
+.paycard .hp-phone{padding:13px 14px;border:1px solid #cdd5df;border-radius:12px}
+.paycard .hp-help{margin-top:6px;font-size:12px;line-height:1.6;color:#5b6b7e}
+.paycard .hp-pay{margin-top:14px;padding:14px 12px;border-radius:12px;background:#00aeff;color:#12263a;font-size:15px}
+.paycard .hp-pay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.paycard .hp-pay.go{animation:none}
+/* trip and fare each get their own line, so the departure time never breaks apart */
+.paycard .hp-sum{display:block}
+.paycard .hp-sum .hp-amt{margin-top:6px;font-size:22px}
