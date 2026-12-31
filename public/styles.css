@@ -551,3 +551,15 @@ body:has(.sheet-back){overflow:hidden}
 /* Active passenger checkout action */
 #topay.ready:not(:disabled){background:#d92d20!important;color:#fff!important}
 #topay.ready:not(:disabled):hover{background:#b42318!important}
+
+
+/* Home booking form: clearer hierarchy on mobile */
+@media(max-width:700px){
+  .hero h1{font-size:clamp(21px,5.2vw,27px)!important;line-height:1.18!important;margin:6px 0 7px!important;font-weight:700!important}
+  .hero p{font-size:12px!important;line-height:1.45!important;margin:0 0 7px!important;max-width:100%!important}
+  .hero{padding-top:22px!important;padding-bottom:105px!important}
+  .search .travel{font-size:21px!important;line-height:1.25!important;color:#111827!important;font-weight:700!important;margin:12px 0 18px!important}
+  .search .fld label{font-size:17px!important;font-weight:800!important;color:#111827!important;letter-spacing:.01em!important;text-transform:uppercase!important;margin:12px 4px 7px!important}
+}
+.search .travel{color:#111827;font-weight:700}
+.search .fld label{color:#111827}
