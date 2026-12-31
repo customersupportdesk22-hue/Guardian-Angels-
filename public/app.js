@@ -142,12 +142,13 @@ async function viewHome() {
     const show = () => {
       const q = input.value.trim().toLowerCase();
       // When a complete known town is entered, close suggestions and dismiss the phone keyboard.
-      const completed = exact(flat(), input.value);
+      const completed = exact(places, input.value);
       if (completed) {
         input.value = completed;
         hide();
-        input.blur();
         onPick && onPick(completed);
+        // Dismiss the mobile keyboard after the input event has fully finished.
+        setTimeout(() => input.blur(), 0);
         return;
       }
       // Stay closed on tap; the suggestions appear as soon as 3 letters are typed.
