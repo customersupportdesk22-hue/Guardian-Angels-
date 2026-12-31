@@ -78,13 +78,49 @@ async function viewHome() {
     <div class="fld"><label>from</label><div class="ctl"><input id="from" type="text" placeholder="e.g. Nairobi" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"></div><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
     <div class="swap-row"><button type="button" class="swap" id="swap" aria-label="Swap">⇄</button></div>
     <div class="fld"><label>to</label><div class="ctl"><input id="to" type="text" placeholder="e.g. Busia" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
-    <div class="fld"><label>on this date.</label><div class="ctl"><input id="date" type="date" required></div></div>
+    <div class="fld"><label>on this date.</label><div class="ctl date-picker-wrap"><input id="date" class="date-native" type="date" required><button type="button" class="date-display" id="date-display" aria-haspopup="dialog" aria-expanded="false"><span class="date-icon">▦</span><span id="date-display-text">Select date</span><span class="date-caret">▾</span></button><div class="guardian-calendar" id="guardian-calendar" role="dialog" aria-label="Choose travel date" hidden><div class="gc-head"><button type="button" id="gc-prev" aria-label="Previous month">‹</button><strong id="gc-month"></strong><button type="button" id="gc-next" aria-label="Next month">›</button></div><div class="gc-week"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div><div class="gc-days" id="gc-days"></div><div class="gc-quick" id="gc-quick"></div></div></div></div>
     <div class="fld" id="retfld" hidden><label>Return</label><div class="ctl"><input id="retdate" type="date"></div></div>
     <button class="btn block search-btn" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg> Search Bus</button>
     <div class="feedback" id="feedback" role="status"></div>
     <div class="pay-via">You can pay via <span class="mpesa">M-PESA</span></div>
   </form></div>`;
+
   const dateEl = $("#date"); dateEl.min = todayIso(); dateEl.value = saved.date && saved.date >= todayIso() ? saved.date : todayIso();
+  const dateDisplay = $("#date-display"), dateText = $("#date-display-text"), calendar = $("#guardian-calendar");
+  let calendarMonth = new Date(dateEl.value + "T12:00:00"); calendarMonth.setDate(1);
+  const isoDate = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const dateLabel = v => new Date(v+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"});
+  const syncDateDisplay = () => { dateText.textContent = dateLabel(dateEl.value); };
+  const openCalendar = () => { calendar.hidden = false; dateDisplay.setAttribute("aria-expanded","true"); calendarMonth = new Date(dateEl.value+"T12:00:00"); calendarMonth.setDate(1); renderCalendar(); };
+  const closeCalendar = () => { calendar.hidden = true; dateDisplay.setAttribute("aria-expanded","false"); };
+  const renderCalendar = () => {
+    $("#gc-month").textContent = calendarMonth.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+    const days = $("#gc-days"); days.innerHTML = "";
+    const first = new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1).getDay();
+    const count = new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate();
+    const today = todayIso();
+    for(let n=0;n<first;n++){ const blank=document.createElement("span"); blank.className="gc-empty"; days.appendChild(blank); }
+    for(let n=1;n<=count;n++){
+      const d=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),n), value=isoDate(d), btn=document.createElement("button");
+      btn.type="button"; btn.className="gc-day"; btn.textContent=n;
+      if(value===dateEl.value) btn.classList.add("selected");
+      if(value===today) btn.classList.add("today");
+      btn.disabled=value<today; btn.dataset.date=value; days.appendChild(btn);
+    }
+    $("#gc-prev").disabled = calendarMonth.getFullYear()===new Date(today+"T12:00:00").getFullYear() && calendarMonth.getMonth()===new Date(today+"T12:00:00").getMonth();
+    const quick=$("#gc-quick"); quick.innerHTML="";
+    const base=new Date(today+"T12:00:00");
+    const nextWeekday=w=>{const d=new Date(base);d.setDate(d.getDate()+((w-d.getDay()+7)%7));return d;};
+    const choices=[["Today",base],["Tomorrow",new Date(base.getFullYear(),base.getMonth(),base.getDate()+1)],["Friday",nextWeekday(5)],["Saturday",nextWeekday(6)]];
+    choices.forEach(([label,d])=>{const btn=document.createElement("button");btn.type="button";btn.className="gc-shortcut"+(isoDate(d)===dateEl.value?" selected":"");btn.textContent=label;btn.dataset.date=isoDate(d);quick.appendChild(btn);});
+  };
+  dateDisplay.onclick = () => calendar.hidden ? openCalendar() : closeCalendar();
+  $("#gc-prev").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderCalendar();};
+  $("#gc-next").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderCalendar();};
+  calendar.onclick=e=>{const btn=e.target.closest("[data-date]");if(!btn||btn.disabled)return;dateEl.value=btn.dataset.date;dateEl.dispatchEvent(new Event("change",{bubbles:true}));syncDateDisplay();closeCalendar();};
+  dateEl.addEventListener("change",syncDateDisplay); syncDateDisplay();
+  document.addEventListener("click",e=>{if(!e.target.closest(".date-picker-wrap"))closeCalendar();});
+
   const fromEl = $("#from"), toEl = $("#to");
   const destsFor = from => [...new Set(rs.filter(r => !from || r.origin === from).map(r => r.destination))].sort();
   const exact = (list, v) => list.find(x => x.toLowerCase() === String(v || "").trim().toLowerCase()) || "";
