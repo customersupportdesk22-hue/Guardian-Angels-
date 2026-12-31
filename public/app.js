@@ -316,7 +316,7 @@ function openPoints(trip, seats, need) {
     <div class="sheet-foot"><div><small>Total (${seats.length} seat${seats.length > 1 ? "s" : ""})</small><b>${ksh(seatsCost(trip, seats))}</b></div><button class="btn" id="cont" disabled>Select a boarding point</button></div>`);
   let pointStep = "boarding";
   const ptBtn = (k, name, tm, red) => `<button type="button" class="pt" data-k="${k}" data-v="${esc(name)}" aria-pressed="false"><span class="dot"></span><span class="pt-copy"><b>${esc(name)}</b><small>${k === "b" ? "Boarding location" : "Dropping location"}</small></span>${tm ? `<span class="tm"${red ? ' style="color:var(--red)"' : ""}>${red ? "Arrival " : "Departs "}${esc(tm)}</span>` : ""}<span class="pt-check" aria-hidden="true">✓</span></button>`;
-  const bps = o.toLowerCase() === "nairobi" ? ["Railways Godowns, Haile Selassie Avenue", "River Road, opp. Barclays Bank (View Plaza)"] : (trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"]);
+  const bps = trip.boardPoints && trip.boardPoints.length ? trip.boardPoints : [o + " Office", o + " Stage"];
   const dps = trip.dropPoints && trip.dropPoints.length ? trip.dropPoints : [d + " Office", d + " Stage"];
   $("#bp", el).innerHTML = bps.map(n => ptBtn("b", n, trip.time, false)).join("");
   $("#dp", el).innerHTML = dps.map(n => ptBtn("d", n, trip.arrival, true)).join("");
