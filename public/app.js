@@ -411,9 +411,9 @@ function viewCheckout() {
       const i = Number(f.dataset.i);
       const sync = () => {
         const v = n => (f.querySelector(`[name="${n}"]`)?.value || "").trim();
-        const d = { first:v("first"), last:v("last"), docType:v("docType") || "National ID", docNumber:v("docNumber"), nationality:v("nationality") || "Kenya", code:v("code"), phone:v("phone").replace(/\\D/g,"").replace(/^0+/,""), email:v("email") };
+        const d = { first:v("first"), last:v("last"), docType:v("docType") || "National ID", docNumber:v("docNumber"), nationality:v("nationality") || "Kenya", code:v("code"), phone:v("phone").replace(/\D/g,"").replace(/^0+/,""), email:v("email") };
         Object.assign(pax[i], d);
-        pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(d.email));
+        pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email));
         save();
         const pay = $("#topay");
         if (pay) { pay.disabled = !pax.every(x => x.done); pay.classList.toggle("ready", !pay.disabled); }
