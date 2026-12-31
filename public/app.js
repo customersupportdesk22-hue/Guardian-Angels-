@@ -415,6 +415,14 @@ function viewCheckout() {
         Object.assign(pax[i], d);
         pax[i].done = !!(d.first && d.last && d.docNumber.length >= 5 && d.phone.length >= 8 && d.phone.length <= 12 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email));
         save();
+        const head = f.parentElement.querySelector(".pax-h");
+        if (head) {
+          head.classList.toggle("ok", pax[i].done);
+          const pill = head.querySelector(".pill");
+          if (pill) { pill.textContent = pax[i].done ? "Complete" : "Action required"; pill.classList.toggle("ok", pax[i].done); pill.classList.toggle("warn", !pax[i].done); }
+          const small = head.querySelector("small");
+          if (small) small.textContent = (R ? "Outbound seat " + pax[i].seat + " · Return seat " + R.seats[i] : "Seat " + pax[i].seat) + " · Standard" + (pax[i].done ? " · " + pax[i].first + " " + pax[i].last : "");
+        }
         const pay = $("#topay");
         if (pay) { pay.disabled = !pax.every(x => x.done); pay.classList.toggle("ready", !pay.disabled); }
       };
