@@ -1,5 +1,5 @@
 {
- "_note": "Guardian Angel destination catalogue: well-known towns only. Towns in routes.json keep their own fares; any other town pair uses fallbackFare, and trips to or from the coast use coastFare. Butere routes use KES 1,700, Makunga routes use KES 1,700, and Juba routes use KES 1,800.",
+ "_note": "Guardian Angel destination catalogue: well-known towns only. Towns in routes.json keep their own fares; any other town pair uses fallbackFare, and trips to or from the coast use coastFare. Butere routes use KES 1,700, Makunga routes use KES 1,700, and Juba routes use KES 1,800. All route endpoints are included in the approved destination list so unlisted town pairs can use the automatic booking flow instead of showing Chat to book.",
  "fallbackFare": 2250,
  "coastFare": 3000,
  "coast": [
@@ -145,7 +145,24 @@
   "Butere",
   "Makunga",
   "Juba",
-  "Mbale"
+  "Mbale",
+  "Nyadorera",
+  "Usenge",
+  "Sori",
+  "Sirare",
+  "Luanda Kotieno",
+  "Kotieno",
+  "Ndori",
+  "Awasi",
+  "Majengo",
+  "Sondu",
+  "Rodi Kopany",
+  "Ndhiwa",
+  "Rangwe",
+  "Kijauri",
+  "Kenyenya",
+  "Keumbu",
+  "Magena"
  ],
  "coords": {
   "Nairobi": [
