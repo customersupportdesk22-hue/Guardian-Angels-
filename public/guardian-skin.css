@@ -176,3 +176,6 @@ h1,h2,h3,h4,.co,.travel,.res-h{font-family:Montserrat,Roboto,sans-serif}
 .ctl-clear{position:absolute;right:4px;top:0;height:100%;width:40px;border:0;background:none;
   color:#2a4d9b;font-size:26px;line-height:1;display:none;cursor:pointer}
 .ctl.has-value .ctl-clear{display:block}
+
+.city-change-note{display:block;margin:5px 3px 0;color:#d62828;font-size:11px;font-weight:600;line-height:1.35}
+.city-change-note[hidden]{display:none!important}
