@@ -75,9 +75,9 @@ async function viewHome() {
   <div class="wrap"><form class="search" id="search">
     <div class="tabs"><button type="button" class="tab on" data-trip="one">One way</button><button type="button" class="tab" data-trip="round">Round trip</button></div>
     <h2 class="travel">I would like to travel ...</h2>
-    <div class="fld"><label>FROM</label><div class="ctl"><input id="from" type="text" placeholder="Enter departure city (e.g. Nairobi)" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"></div><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
+    <div class="fld"><label>FROM</label><div class="ctl"><input id="from" type="text" placeholder="Enter departure city (e.g. Nairobi)" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="from-list"><button type="button" class="ctl-clear" id="from-clear" aria-label="Clear departure city">×</button></div><small class="city-change-note" id="from-change-note" hidden>To change departure city, tap × and enter a new departure city.</small><ul class="sugg" id="from-list" role="listbox" hidden></ul></div>
     <div class="swap-row"><button type="button" class="swap" id="swap" aria-label="Swap">⇄</button></div>
-    <div class="fld"><label>TO</label><div class="ctl"><input id="to" type="text" placeholder="Enter destination city (e.g. Busia)" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"></div><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
+    <div class="fld"><label>TO</label><div class="ctl"><input id="to" type="text" placeholder="Enter destination city (e.g. Busia)" autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="to-list"><button type="button" class="ctl-clear" id="to-clear" aria-label="Clear destination city">×</button></div><small class="city-change-note" id="to-change-note" hidden>To change destination city, tap × and enter a new destination city.</small><ul class="sugg" id="to-list" role="listbox" hidden></ul></div>
     <div class="fld"><label>ON THIS DATE</label><div class="ctl date-picker-wrap"><input id="date" class="date-native" type="date" required><button type="button" class="date-display" id="date-display" aria-haspopup="dialog" aria-expanded="false"><span class="date-icon">▦</span><span id="date-display-text">Select date</span><span class="date-caret">▾</span></button><div class="guardian-calendar" id="guardian-calendar" role="dialog" aria-label="Choose travel date" hidden><div class="gc-head"><button type="button" id="gc-prev" aria-label="Previous month">‹</button><strong id="gc-month"></strong><button type="button" id="gc-next" aria-label="Next month">›</button></div><div class="gc-week"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div><div class="gc-days" id="gc-days"></div><div class="gc-quick" id="gc-quick"></div></div></div></div>
     <div class="fld" id="retfld" hidden><label>Return</label><div class="ctl"><input id="retdate" type="date"></div></div>
     <button class="btn block search-btn" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg> Search Bus</button>
@@ -134,49 +134,60 @@ async function viewHome() {
   // Dropdown: opens on tap with our routes first, then the full destination list; typing filters it.
   const dcoast = new Set(((cfg && cfg.destinations && cfg.destinations.coast) || []).map(x => x.toLowerCase()));
   const region = t => t === "Nairobi" ? "Kenya · Capital" : ["Kampala", "Mbale"].includes(t) ? "Uganda" : dcoast.has(t.toLowerCase()) ? "Kenya · Coast" : "Kenya";
-  const combo = (input, listEl, getGroups, onPick, badge) => {
+  const combo = (input, listEl, getGroups, onPick, badge, clearBtn, noteEl) => {
     let lastQ = null;
     const hide = () => { listEl.hidden = true; lastQ = null; input.setAttribute("aria-expanded", "false"); };
-    const pick = v => { input.value = v; hide(); onPick && onPick(v); setTimeout(() => input.blur(), 0); };
+    const syncClear = () => { const ctl = input.closest(".ctl"); if (ctl) ctl.classList.toggle("has-value", !!input.value.trim()); };
+    const pick = v => { input.value = v; hide(); if (noteEl) noteEl.hidden = true; syncClear(); onPick && onPick(v); setTimeout(() => input.blur(), 0); };
     const flat = () => getGroups("").flatMap(g => g.items);
-    const show = () => {
-      const q = input.value.trim().toLowerCase();
-      // When a complete known town is entered, close suggestions and dismiss the phone keyboard.
+    const show = (forceAll = false, fromTyping = false) => {
       const completed = exact(places, input.value);
-      if (completed) {
+      if (completed && !forceAll && !fromTyping) {
         input.value = completed;
         hide();
+        if (noteEl) noteEl.hidden = false;
+        syncClear();
+        return;
+      }
+      if (noteEl) noteEl.hidden = true;
+      const q = forceAll ? "" : input.value.trim().toLowerCase();
+      if (completed && fromTyping) {
+        input.value = completed;
+        hide();
+        syncClear();
         onPick && onPick(completed);
-        // Dismiss the mobile keyboard after the input event has fully finished.
         setTimeout(() => input.blur(), 0);
         return;
       }
-      // Stay closed on tap; the suggestions appear as soon as 3 letters are typed.
-      if (q.length < 3) { hide(); return; }
+      if (!forceAll && q.length < 3) { hide(); return; }
       if (!listEl.hidden && q === lastQ) return; lastQ = q;
       const groups = getGroups(q).map(g => ({ title: g.title, items: g.items.filter(x => !q || x.toLowerCase().includes(q)).sort((a, b) => (!q ? 0 : (b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q)))).slice(0, 40) })).filter(g => g.items.length);
       listEl.innerHTML = groups.length ? `<li class="hint-li sel">Select city</li>` + groups.map(g => `<li class="grp">${esc(g.title)}</li>` + g.items.map(h => `<li role="option" data-v="${esc(h)}"><span class="ci">${ico.pin("#0a9be8")}</span><span class="cn"><b>${esc(h)}</b><small>${esc(region(h))}</small></span>${badge && badge(h) ? `<span class="tag">${esc(badge(h))}</span>` : ""}</li>`).join("")).join("") : `<li class="hint-li">No matching place. Check the spelling or chat with us.</li>`;
-      // Drop UP: sit just above the input and never taller than the room above it.
       const ctl = input.closest(".ctl") || input, rect = ctl.getBoundingClientRect();
       listEl.style.bottom = (listEl.parentElement.offsetHeight - ctl.offsetTop + 6) + "px";
       listEl.style.maxHeight = Math.max(150, Math.min(320, rect.top - 24)) + "px";
       listEl.hidden = false; input.setAttribute("aria-expanded", "true"); listEl.scrollTop = 0;
     };
-    input.addEventListener("input", show);
-    input.addEventListener("focus", show);
-    input.addEventListener("click", () => { if (listEl.hidden) show(); });
-    input.addEventListener("blur", () => setTimeout(() => { hide(); const m = exact(flat(), input.value); if (m) input.value = m; }, 150));
+    input.addEventListener("input", () => { syncClear(); show(false, true); });
+    input.addEventListener("focus", () => show(false, false));
+    input.addEventListener("click", () => { if (listEl.hidden) show(false, false); });
+    if (clearBtn) clearBtn.addEventListener("click", e => {
+      e.preventDefault(); e.stopPropagation();
+      input.value = ""; syncClear(); hide(); if (noteEl) noteEl.hidden = true;
+      input.focus(); show(true, false);
+    });
+    input.addEventListener("blur", () => setTimeout(() => { hide(); const m = exact(flat(), input.value); if (m) input.value = m; syncClear(); }, 150));
     input.addEventListener("keydown", e => { if (e.key === "Enter" && !listEl.hidden) { const f = listEl.querySelector("[data-v]"); if (f) { e.preventDefault(); pick(f.dataset.v); } } });
-    // Keep focus in the input while the list is touched, and choose a town only on a real tap (a scroll swipe never fires click).
     listEl.addEventListener("mousedown", e => e.preventDefault());
     listEl.addEventListener("click", e => { const li = e.target.closest("[data-v]"); if (li) pick(li.dataset.v); });
+    syncClear();
   };
   const POPULAR = ["Nairobi", "Mombasa", "Malindi", "Kisumu", "Nakuru", "Kampala"];
   const byPopular = list => [...list].sort((a, b) => ((POPULAR.indexOf(a) + 1 || 99) - (POPULAR.indexOf(b) + 1 || 99)) || a.localeCompare(b));
   combo(fromEl, $("#from-list"), () => {
     const ours = byPopular(origins), rest = dtowns.filter(t => !origins.includes(t)).sort();
     return [{ title: "Our routes", items: ours }, { title: "More destinations", items: rest }];
-  });
+  }, null, null, $("#from-clear"), $("#from-change-note"));
   const toGroups = () => {
     const f = exact(places, fromEl.value);
     const direct = f ? destsFor(f) : [];
@@ -188,7 +199,7 @@ async function viewHome() {
     groups.push({ title: "More destinations", items: rest });
     return groups;
   };
-  combo(toEl, $("#to-list"), toGroups, null, h => { const f = exact(places, fromEl.value); return f && !served(f, h) ? "Chat to book" : ""; });
+  combo(toEl, $("#to-list"), toGroups, null, h => { const f = exact(places, fromEl.value); return f && !served(f, h) ? "Chat to book" : ""; }, $("#to-clear"), $("#to-change-note"));
   fromEl.value = saved.from || ""; toEl.value = saved.to || "";
   $("#swap").onclick = () => {
     const a = fromEl.value; fromEl.value = toEl.value; toEl.value = a;
