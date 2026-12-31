@@ -572,3 +572,21 @@ body:has(.sheet-back){overflow:hidden}
     padding-bottom:30px!important;
   }
 }
+
+
+/* Refine mobile hero-to-booking-card transition and field clarity */
+@media(max-width:700px){
+  .search{
+    margin-top:-55px!important;
+  }
+  .search .fld input::placeholder,
+  .search input::placeholder{
+    color:#667085!important;
+    opacity:1!important;
+    font-weight:500!important;
+  }
+  .search .fld input,
+  .search input{
+    color:#202733!important;
+  }
+}
