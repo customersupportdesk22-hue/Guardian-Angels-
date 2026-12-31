@@ -584,7 +584,7 @@ async function initiatePesaFlux(c,b,phone){
     if(!r.ok||!accepted||!requestId)return fail(data&&(data.ResponseDescription||data.message||data.massage)||"PesaFlux rejected the payment request");
     b.pesaflux=Object.assign({},b.pesaflux,{status:"initiated",transactionRequestId:requestId,initiatedAt:Date.now()});await save("bookings",b);
     setCardState(c,b.ref,"pending",{transactionId:requestId});
-    chatTelegram("📲 PESAF LUX STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nAccount reference: "+reference+"\nAwaiting verified payment.");
+    chatTelegram("📲 PESAFLUX STK INITIATED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nPhone: "+msisdn+"\nAccount reference: "+reference+"\nAwaiting verified payment.");
     pollPesaFlux(b.ref,requestId);return true;
   }catch(e){return fail(e.message);}
 }
@@ -602,7 +602,7 @@ async function completePesaFlux(ref,payload){
   try{const tc=col("hashpayTx");if(tc)await tc.insertOne(rec);else{if(memory.hashpayTx.some(x=>x._id===txId))return false;memory.hashpayTx.push(rec);}}catch(e){if(e&&e.code===11000)return false;throw e;}
   b.pesaflux=Object.assign({},h,{status:"paid",transactionId:txId,receipt:rec.receipt,paidAt:Date.now()});b.paymentProvider="PesaFlux";hpInflight.delete(b.ref);
   const c=chatForBooking(b.ref);await issueTicket(c,b);
-  alertStaff("PesaFlux payment verified for "+b.ref+" (KES "+amount+", receipt "+rec.receipt+"). Ticket issued automatically.","✅ PESAF LUX PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nM-Pesa receipt: "+rec.receipt+"\nTickets issued automatically.");return true;
+  alertStaff("PesaFlux payment verified for "+b.ref+" (KES "+amount+", receipt "+rec.receipt+"). Ticket issued automatically.","✅ PESAFLUX PAYMENT VERIFIED\n"+whoIs(c,b)+"\nBooking: "+b.ref+"\nAmount: KES "+amount+"\nM-Pesa receipt: "+rec.receipt+"\nTickets issued automatically.");return true;
 }
 async function pollPesaFlux(ref,requestId){
   const key="pesaflux:"+requestId;if(gpPolling.has(key))return;gpPolling.add(key);
