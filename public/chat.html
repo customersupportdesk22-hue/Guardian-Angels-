@@ -241,15 +241,16 @@
           step(1, 'Enter your mobile phone number and click <b>Complete Booking Payment</b>.') +
           step(2, 'Enter your <b>M-PESA PIN</b> on your mobile phone.') +
           step(3, pb ? 'Your ticket appears here once the payment is confirmed.' : 'The transaction completes instantly and you can download your ticket.') + '</ol>';
-        const formHtml = stepsHtml + '<label class="hp-l">M-PESA phone number</label>' +
-          '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
-          '<div class="hp-help">The M-PESA payment prompt will be sent to this number.</div>' +
+        const linkedBooking = legs.find(x => String(x.ref) === String(m.ref)) || Array.from(byId.values()).map(x => x.m).filter(x => x && x.type === "booking" && x.booking && String(x.booking.ref) === String(m.ref)).map(x => x.booking)[0] || null;
+        const route = linkedBooking && linkedBooking.from && linkedBooking.to ? linkedBooking.from + " → " + linkedBooking.to : (m.from && m.to ? m.from + " → " + m.to : "");
+        const formHtml = stepsHtml + '<div class="hp-sum"><div class="hp-amt">KES ' + amt + '</div></div>' +
+          '<label class="hp-l">M-PESA phone number</label>' +
+          '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
           '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
-          (paid ? "✅ Payment confirmed" : pend ? "Request received. Keep your phone nearby" : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h9V4.5L21 12l-9 7.500V15H3z"/></svg>Complete Booking Payment') + '</button>' + errHtml;
-        body = '<div class="hp-bar"><span class="hp-cash"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span>Payment method</div><div class="hp-body"><div class="hp-box">' +
-          '<div class="hp-head"><span class="hp-check">✓</span><b>Pay with M-PESA — STK Push</b><img src="/img/mpesa.jpg" alt="M-PESA"></div><div class="hp-in">' +
+          (paid ? "✅ Payment confirmed" : pend ? "M-Pesa prompt requested. Check your phone" : 'Tap to Get M-PESA Payment Prompt') + '</button>' + errHtml;
+        body = '<div class="hp-bar">▣ Booking Payment · Guardian Angel</div><div class="hp-body"><div class="hp-box">' +
+          '<div class="hp-head"><div class="hp-booking"><b>BOOKING REF: ' + esc(m.ref || "") + '</b>' + (route ? '<strong>' + esc(route) + '</strong>' : '') + '</div><img src="/img/mpesa.jpg" alt="M-PESA"></div><div class="hp-in">' +
           (m.backup ? '<div class="hp-note">We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.</div>' : "") +
-          '<div class="hp-sum"><div class="hp-amt">KES ' + amt + '</div></div>' +
           (waiting ? waitHtml : formHtml) +
           '<div class="hp-secure">🔒 Secure payment via ' + pname + ' · Ticket sent by SMS after payment</div></div></div></div>';
       } else if (m.type === "status") {
@@ -328,6 +329,8 @@
       const inp = e.target.closest && e.target.closest(".hp-phone"); if (!inp) return;
       const t = inp.closest(".m").querySelector(".hp-smstx");
       if (t) t.textContent = "After successful payment, your booking ticket will be sent by SMS to " + (inp.value.trim() || "the M-Pesa number entered above") + ".";
+      const digits = inp.value.replace(/\\D/g, "");
+      if (/^0[17]\\d{8}$/.test(digits)) inp.blur();
     });
     msgs.addEventListener("click", e => {
       const pay = e.target.closest(".hp-pay");
