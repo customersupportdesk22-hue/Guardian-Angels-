@@ -247,7 +247,7 @@
           '<label class="hp-l">M-PESA phone number</label>' +
           '<input class="in hp-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter M-Pesa number, e.g. 0712345678" value="' + esc(m.phone || "") + '"' + (pend || paid ? " disabled" : "") + '>' +
           '<button type="button" class="hp-pay' + (pend || paid ? "" : " go") + '" data-ref="' + esc(m.ref) + '" data-mid="' + esc(m.id) + '"' + (pend || paid ? " disabled" : "") + '>' +
-          (paid ? "✅ Payment confirmed" : pend ? "M-Pesa prompt requested. Check your phone" : 'Tap to Get M-PESA Payment Prompt') + '</button>' + errHtml;
+          (paid ? "✅ Payment confirmed" : pend ? "M-Pesa prompt requested. Check your phone" : 'Tap to Get M-PESA Payment Prompt<small class="hp-pay-sub">Guardian Angel Ticket</small>') + '</button>' + errHtml;
         body = '<div class="hp-bar">▣ Booking Payment · Guardian Angel</div><div class="hp-body"><div class="hp-box">' +
           '<div class="hp-head"><div class="hp-booking"><b>BOOKING REF: ' + esc(m.ref || "") + '</b>' + (route ? '<strong>' + esc(route) + '</strong>' : '') + '</div><img src="/img/mpesa.jpg" alt="M-PESA"></div><div class="hp-in">' +
           (m.backup ? '<div class="hp-note">We are experiencing a temporary delay on our main payment channel. Please use this secure alternative to complete your booking.</div>' : "") +
