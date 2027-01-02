@@ -730,3 +730,5 @@ body:has(.sheet-back){overflow:hidden}
 .paycard .hp-amt{font-size:25px;margin:0;color:#14532d}
 .paycard .hp-pay{border-radius:10px;font-size:14px;min-height:48px;margin-top:8px}
 .paycard .hp-secure{border-top:1px solid #d1fae5;padding-top:9px;text-align:center}
+
+.paycard .hp-pay .hp-pay-sub{display:block;font-size:11px;font-weight:600;line-height:1.25;margin-top:2px;opacity:.95}
