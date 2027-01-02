@@ -714,3 +714,19 @@ body:has(.sheet-back){overflow:hidden}
 
 .m.paycard .hp-body{padding:0}
 .m.paycard .hp-box{border:0;border-radius:0;box-shadow:none;background:transparent}
+
+/* Guardian Angel payment card aligned with ENA Coach payment layout */
+.paycard .hp-bar{font-size:17px;letter-spacing:0;padding:14px 16px}
+.paycard .hp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #d1fae5}
+.paycard .hp-head .hp-booking{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.paycard .hp-head .hp-booking b{font-size:11px;color:#64748b;overflow-wrap:anywhere}
+.paycard .hp-head .hp-booking strong{font-size:14px;color:#1f2937;line-height:1.35;overflow-wrap:anywhere}
+.paycard .hp-head img{width:82px;height:42px;object-fit:contain;border-left:1px solid #e5e7eb;padding-left:8px;flex:none}
+.paycard .hp-in{padding:0 12px 12px}
+.paycard .hp-steps{margin:0 -12px 10px;padding:12px 12px 0;list-style:none;display:grid;gap:9px}
+.paycard .hp-steps li{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;color:#334155}
+.paycard .hp-steps li i{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%;background:#16803c;color:#fff;font-style:normal;font-weight:800}
+.paycard .hp-sum{margin:0 -12px 10px;padding:8px 12px;text-align:center;border-top:1px dashed #b7d9c4;border-bottom:1px dashed #b7d9c4}
+.paycard .hp-amt{font-size:25px;margin:0;color:#14532d}
+.paycard .hp-pay{border-radius:10px;font-size:14px;min-height:48px;margin-top:8px}
+.paycard .hp-secure{border-top:1px solid #d1fae5;padding-top:9px;text-align:center}
